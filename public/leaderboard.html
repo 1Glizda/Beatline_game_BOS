@@ -7,6 +7,12 @@
   <link rel="stylesheet" href="/leaderboard.css">
 </head>
 <body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="hype-banner" class="hype-banner hidden" aria-live="polite">
+    <span id="hype-kicker" class="hype-kicker">NEW #1!</span>
+    <span id="hype-main" class="hype-main"></span>
+    <span id="hype-sub" class="hype-sub"></span>
+  </div>
   <div id="announce-banner" class="announce-banner hidden" aria-live="polite"></div>
   <div class="projector-shell">
     <!-- Top Header + Giant Countdown -->
@@ -67,7 +73,7 @@
         </div>
       </section>
 
-      <aside class="sidebar">
+      <aside id="leaderboard-sidebar" class="sidebar">
         <div class="qr-card">
           <div class="qr-title">SCAN TO JOIN</div>
           <div class="qr-frame">
@@ -75,6 +81,14 @@
           </div>
           <div id="join-url-text" class="join-url">http://localhost:3000</div>
           <div class="qr-hint">Connect to the party Wi-Fi, then scan or type the URL above.</div>
+        </div>
+
+        <div id="teams-card" class="teams-card hidden">
+          <div class="teams-head">
+            <span class="legend-heading">TEAM STANDINGS</span>
+            <span class="teams-sub">Total · Avg</span>
+          </div>
+          <div id="teams-list" class="teams-list"></div>
         </div>
 
         <div class="legend-card">

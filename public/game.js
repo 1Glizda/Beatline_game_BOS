@@ -72,6 +72,7 @@
   const hudSongTitle = document.getElementById('hud-song-title');
   const hudScore = document.getElementById('hud-score');
   const hudCombo = document.getElementById('hud-combo');
+  const hudMultBadge = document.getElementById('hud-mult-badge');
   const hudProgressFill = document.getElementById('hud-progress-fill');
   const hudLives = document.getElementById('hud-lives');
   const hudHearts = hudLives ? Array.from(hudLives.querySelectorAll('.life-heart')) : [];
@@ -92,10 +93,14 @@
   const stageBanner = document.getElementById('stage-banner');
   const stageBannerKicker = document.getElementById('stage-banner-kicker');
   const stageBannerTitle = document.getElementById('stage-banner-title');
+  const countdownOverlay = document.getElementById('countdown-overlay');
+  const countdownNum = document.getElementById('countdown-num');
 
   const screenJoin = document.getElementById('screen-join');
   const joinForm = document.getElementById('join-form');
   const nicknameInput = document.getElementById('nickname-input');
+  const teamInput = document.getElementById('team-input');
+  const teamPresets = document.getElementById('team-presets');
 
   const screenLobby = document.getElementById('screen-lobby');
   const lobbyNickname = document.getElementById('lobby-nickname');
@@ -114,6 +119,12 @@
   const screenResult = document.getElementById('screen-result');
   const resultBadge = document.getElementById('result-badge');
   const resultReason = document.getElementById('result-reason');
+  const resultGrade = document.getElementById('result-grade');
+  const resultAccuracy = document.getElementById('result-accuracy');
+  const statPerfect = document.getElementById('stat-perfect');
+  const statAproape = document.getElementById('stat-aproape');
+  const statMeh = document.getElementById('stat-meh');
+  const statMiss = document.getElementById('stat-miss');
   const resultScore = document.getElementById('result-score');
   const resultBest = document.getElementById('result-best');
   const resultStage = document.getElementById('result-stage');
@@ -131,8 +142,26 @@
 
   let playerId = localStorage.getItem('beatline_player_id') || '';
   let nickname = localStorage.getItem('beatline_nickname') || '';
+  let team = localStorage.getItem('beatline_team') || '';
   let bestScore = 0;
   let lastResetEpoch = 0;
+  let wakeLockSentinel = null;
+
+  async function requestWakeLock() {
+    if (typeof navigator === 'undefined' || !navigator.wakeLock || wakeLockSentinel) return;
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener('release', () => {
+        wakeLockSentinel = null;
+      });
+    } catch (_) {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && nickname) {
+      requestWakeLock();
+    }
+  });
 
   let ws = null;
   let wsConnected = false;
@@ -180,6 +209,85 @@
   let lives = MAX_LIVES;
   let screenShakeTimer = 0;
   let runScore = 0;
+  let runStats = { perfect: 0, aproape: 0, meh: 0, miss: 0 };
+  let countdownEpoch = 0;
+
+  function getComboMultiplier(c) {
+    if (c >= 40) return 3;
+    if (c >= 20) return 2;
+    return 1;
+  }
+
+  function updateComboUI() {
+    hudCombo.textContent = `${combo}x`;
+    if (!hudMultBadge) return;
+    const m = getComboMultiplier(combo);
+    if (m > 1) {
+      hudMultBadge.textContent = `${m}x`;
+      hudMultBadge.classList.remove('hidden');
+      hudMultBadge.classList.toggle('tier-3', m >= 3);
+    } else {
+      hudMultBadge.classList.add('hidden');
+      hudMultBadge.classList.remove('tier-3');
+    }
+  }
+
+  function renderResultBreakdown() {
+    const total = runStats.perfect + runStats.aproape + runStats.meh + runStats.miss;
+    const weighted = runStats.perfect * 1.0 + runStats.aproape * 0.7 + runStats.meh * 0.35;
+    const accPct = total > 0 ? Math.round((weighted / total) * 100) : 0;
+
+    if (statPerfect) statPerfect.textContent = String(runStats.perfect);
+    if (statAproape) statAproape.textContent = String(runStats.aproape);
+    if (statMeh) statMeh.textContent = String(runStats.meh);
+    if (statMiss) statMiss.textContent = String(runStats.miss);
+    if (resultAccuracy) resultAccuracy.textContent = `${accPct}%`;
+
+    if (resultGrade) {
+      let grade = 'C';
+      let cls = 'grade-c';
+      if (accPct >= 97 && runStats.miss === 0 && total > 0) { grade = 'S+'; cls = 'grade-splus'; }
+      else if (accPct >= 90 && total > 0) { grade = 'S'; cls = 'grade-s'; }
+      else if (accPct >= 78 && total > 0) { grade = 'A'; cls = 'grade-a'; }
+      else if (accPct >= 62 && total > 0) { grade = 'B'; cls = 'grade-b'; }
+      resultGrade.textContent = grade;
+      resultGrade.className = `grade-pill ${cls}`;
+    }
+  }
+
+  function cancelCountdown() {
+    countdownEpoch += 1;
+    if (countdownOverlay) countdownOverlay.classList.add('hidden');
+  }
+
+  async function runStartCountdown() {
+    if (!countdownOverlay || !countdownNum) return true;
+    const myEpoch = ++countdownEpoch;
+    const steps = [
+      { label: '3', sfx: 'countdown_tick', ms: 460, isGo: false },
+      { label: '2', sfx: 'countdown_tick', ms: 460, isGo: false },
+      { label: '1', sfx: 'countdown_tick', ms: 460, isGo: false },
+      { label: 'GO!', sfx: 'countdown_go', ms: 320, isGo: true }
+    ];
+    countdownOverlay.classList.remove('hidden');
+    for (const step of steps) {
+      if (!runActive || myEpoch !== countdownEpoch) {
+        countdownOverlay.classList.add('hidden');
+        return false;
+      }
+      countdownNum.textContent = step.label;
+      countdownNum.classList.toggle('go', step.isGo);
+      countdownNum.style.animation = 'none';
+      void countdownNum.offsetWidth;
+      countdownNum.style.animation = '';
+      audio.playSfx(step.sfx);
+      await new Promise((r) => setTimeout(r, step.ms));
+    }
+    if (myEpoch === countdownEpoch) {
+      countdownOverlay.classList.add('hidden');
+    }
+    return runActive && myEpoch === countdownEpoch;
+  }
   let combo = 0;
   let maxCombo = 0;
   let currentStage = 1;
@@ -199,6 +307,8 @@
   let gifTimeout = null;
   let tutorialPopupTimeout = null;
   let mjPopupTimeout = null;
+  let comboVfxActive = false;
+  const comboVfxQueue = [];
   const comboVfxBlobs = new Map();
   let announceTimeout = null;
 
@@ -206,7 +316,7 @@
     for (const key of ['combo_mj', 'combo_sunshine', 'combo_fashion']) {
       if (comboVfxBlobs.has(key)) continue;
       const url = audio.getGraphicUrl(key) || `/assets/gifs/${key}.webp`;
-      fetch(url)
+      fetch(url, { cache: 'no-store' })
         .then((r) => (r.ok ? r.blob() : null))
         .then((blob) => {
           if (blob) comboVfxBlobs.set(key, URL.createObjectURL(blob));
@@ -215,34 +325,60 @@
     }
   }
 
-  function showComboVfxPopup(key, labelText, durationMs = 1750) {
-    if (!mjComboPopup) return;
+  function playNextComboVfx() {
+    if (comboVfxActive || comboVfxQueue.length === 0 || !mjComboPopup) return;
+    const item = comboVfxQueue.shift();
+    comboVfxActive = true;
+
     const vf = liveConfig.vfx || {};
     const sizeScale = Math.max(0.6, Math.min(1.6, Number(vf.sizeScale || 1.0)));
     mjComboPopup.style.setProperty('--vfx-scale', String(sizeScale));
-    mjComboPopup.style.setProperty('--vfx-dur', `${(durationMs / 1000).toFixed(2)}s`);
+    mjComboPopup.style.setProperty('--vfx-dur', `${(item.durationMs / 1000).toFixed(2)}s`);
     mjComboPopup.classList.toggle('corner-mode', vf.position === 'corner');
 
     if (mjComboImg) {
-      const cachedBlob = comboVfxBlobs.get(key);
-      const src = cachedBlob || audio.getGraphicUrl(key) || `/assets/gifs/${key}.webp`;
+      const cachedBlob = comboVfxBlobs.get(item.key);
+      const src = cachedBlob || audio.getGraphicUrl(item.key) || `/assets/gifs/${item.key}.webp`;
       if (cachedBlob) mjComboImg.src = '';
       mjComboImg.src = src;
     }
     if (mjComboLabel) {
-      mjComboLabel.textContent = labelText;
+      mjComboLabel.textContent = item.labelText;
     }
+
+    audio.playSfx(item.key);
     mjComboPopup.classList.add('hidden');
     void mjComboPopup.offsetWidth;
     mjComboPopup.classList.remove('hidden');
+
     if (mjPopupTimeout) clearTimeout(mjPopupTimeout);
     mjPopupTimeout = setTimeout(() => {
+      mjPopupTimeout = null;
+      comboVfxActive = false;
       mjComboPopup.classList.add('hidden');
-    }, durationMs);
+      if (runActive && comboVfxQueue.length > 0) {
+        playNextComboVfx();
+      }
+    }, item.durationMs);
+  }
+
+  function showComboVfxPopup(key, labelText, durationMs = 1750) {
+    if (!mjComboPopup) return;
+    // Never interrupt an active popup; queue up to 2 upcoming popups so each plays its full duration
+    if (comboVfxActive) {
+      if (comboVfxQueue.length >= 2) comboVfxQueue.shift();
+      comboVfxQueue.push({ key, labelText, durationMs });
+      return;
+    }
+    comboVfxQueue.push({ key, labelText, durationMs });
+    playNextComboVfx();
   }
 
   function hideMjComboPopup() {
     if (mjPopupTimeout) clearTimeout(mjPopupTimeout);
+    mjPopupTimeout = null;
+    comboVfxActive = false;
+    comboVfxQueue.length = 0;
     if (mjComboPopup) mjComboPopup.classList.add('hidden');
   }
 
@@ -309,8 +445,9 @@
   }
 
   function handleMistake(reasonText, xPos, yPos) {
+    runStats.miss += 1;
     combo = 0;
-    hudCombo.textContent = '0x';
+    updateComboUI();
     queueHitEvent({ kind: 'combo_break' });
 
     const lostIdx = lives - 1;
@@ -415,6 +552,26 @@
 
   if (nickname) {
     nicknameInput.value = nickname;
+  }
+  if (teamInput && team) {
+    teamInput.value = team;
+  }
+  function syncTeamChipHighlight() {
+    if (!teamPresets) return;
+    const val = (teamInput ? teamInput.value.trim() : team).toLowerCase();
+    teamPresets.querySelectorAll('.team-chip').forEach((btn) => {
+      btn.classList.toggle('active', (btn.dataset.team || '').toLowerCase() === val);
+    });
+  }
+  if (teamPresets && teamInput) {
+    teamPresets.addEventListener('click', (e) => {
+      const btn = e.target.closest('.team-chip');
+      if (!btn) return;
+      teamInput.value = btn.dataset.team || '';
+      syncTeamChipHighlight();
+    });
+    teamInput.addEventListener('input', syncTeamChipHighlight);
+    syncTeamChipHighlight();
   }
 
   // ==========================================================================
@@ -717,7 +874,7 @@
     ws.addEventListener('open', () => {
       wsConnected = true;
       if (nickname) {
-        sendWs({ type: 'join', playerId, nickname });
+        sendWs({ type: 'join', playerId, nickname, team });
       }
     });
 
@@ -734,7 +891,9 @@
         localStorage.setItem('beatline_player_id', playerId);
         if (msg.player) {
           bestScore = Math.max(bestScore, msg.player.bestScore || 0);
-          lobbyNickname.textContent = msg.player.nickname;
+          lobbyNickname.textContent = msg.player.team
+            ? `${msg.player.nickname} · ${msg.player.team}`
+            : msg.player.nickname;
           lobbyBest.textContent = String(bestScore);
         }
         if (msg.gameState) {
@@ -828,8 +987,11 @@
     isTutorial = true;
     resetLives();
     runScore = 0;
+    runStats = { perfect: 0, aproape: 0, meh: 0, miss: 0 };
     combo = 0;
     maxCombo = 0;
+    updateComboUI();
+    requestWakeLock();
     speedMultiplier = 1.0;
     currentStage = 0;
     runActive = true;
@@ -840,6 +1002,7 @@
   }
 
   function exitTutorialToLobby() {
+    cancelCountdown();
     runActive = false;
     stageReady = false;
     isTutorial = false;
@@ -882,8 +1045,11 @@
     isTutorial = false;
     resetLives();
     runScore = 0;
+    runStats = { perfect: 0, aproape: 0, meh: 0, miss: 0 };
     combo = 0;
     maxCombo = 0;
+    updateComboUI();
+    requestWakeLock();
     speedMultiplier = 1.0;
 
     if (isDraftTest && draftBeatmap) {
@@ -901,14 +1067,12 @@
     runActive = true;
     pendingHitEvents.length = 0;
     showScreen('playing');
-    if (!isDraftTest) {
-      sendWs({ type: 'run_start', stage: currentStage });
-    }
-    await beginStage(currentStage);
+    await beginStage(currentStage, true);
   }
 
-  async function beginStage(stage) {
+  async function beginStage(stage, isInitialRunStart = false) {
     stageReady = false;
+    cancelCountdown();
     audio.stopTrack();
     tiles = [];
 
@@ -923,13 +1087,25 @@
     hudStageBadge.textContent = stage === 0 ? 'TUT' : `S${stage}`;
     hudSongTitle.textContent = speedMultiplier > 1 ? `${displayTitle} (Overdrive)` : displayTitle;
     hudScore.textContent = String(runScore);
-    hudCombo.textContent = `${combo}x`;
+    updateComboUI();
     hudProgressFill.style.width = '0%';
 
-    // Wait for MP3 track decode BEFORE starting songTime so audio & tiles lock sample-accurately
+    // Wait for MP3 track decode BEFORE countdown & songTime so audio & tiles lock sample-accurately
     if (audio.hasCustomTrack(map.audioKey)) {
       await audio.preloadAudioKey(map.audioKey);
       if (!runActive || currentStage !== stage) return;
+    }
+
+    // Crisp 3-2-1-GO! countdown before tiles begin scrolling
+    const ok = await runStartCountdown();
+    if (!ok || !runActive || currentStage !== stage) return;
+
+    if (!isTutorial && !isDraftTest) {
+      if (isInitialRunStart) {
+        sendWs({ type: 'run_start', stage: currentStage });
+      } else {
+        sendWs({ type: 'stage_start', stage: currentStage, speedMultiplier });
+      }
     }
 
     songTime = 0;
@@ -1014,6 +1190,7 @@
       resultBest.textContent = String(bestScore);
       resultStage.textContent = isDraftTest ? 'DRAFT' : 'TUT';
       resultRank.textContent = isDraftTest ? 'Editor' : 'Practice';
+      renderResultBreakdown();
       resultShownAt = performance.now();
       showScreen('result');
       syncUiWithGameState();
@@ -1068,11 +1245,6 @@
 
     currentStage = nextStage;
     flushHitEvents(true);
-    sendWs({
-      type: 'stage_start',
-      stage: nextStage,
-      speedMultiplier
-    });
 
     transitionTimer = setTimeout(async () => {
       stageBanner.classList.add('hidden');
@@ -1082,6 +1254,7 @@
   }
 
   function triggerFail(reasonText) {
+    cancelCountdown();
     if (!runActive) return;
     runActive = false;
     stageReady = false;
@@ -1118,6 +1291,7 @@
     resultBest.textContent = String(bestScore);
     resultStage.textContent = isDraftTest ? 'DRAFT' : isTutorial ? 'TUT' : `S${currentStage}`;
     resultRank.textContent = isDraftTest ? 'Editor' : isTutorial ? 'Practice' : '…';
+    renderResultBreakdown();
 
     resultShownAt = performance.now();
     showScreen('result');
@@ -1125,6 +1299,7 @@
   }
 
   function finishRunTimeUp() {
+    cancelCountdown();
     if (!runActive) return;
     runActive = false;
     stageReady = false;
@@ -1156,6 +1331,7 @@
     resultBest.textContent = String(bestScore);
     resultStage.textContent = `S${currentStage}`;
     resultRank.textContent = '…';
+    renderResultBreakdown();
 
     resultShownAt = performance.now();
     showScreen('result');
@@ -1203,7 +1379,8 @@
     hitNotesCount += 1;
 
     const fullBonus = liveConfig.scoring.holdCompleteBonus;
-    const bonus = fullFinish ? fullBonus : Math.round(fullBonus * 0.67);
+    const mult = getComboMultiplier(combo);
+    const bonus = (fullFinish ? fullBonus : Math.round(fullBonus * 0.67)) * mult;
     runScore += bonus;
     audio.playSfx('hold_complete');
     triggerHaptic(11);
@@ -1404,13 +1581,19 @@
     if (dist <= liveConfig.scoring.perfectTolerancePx) {
       tier = 'perfect';
       pts = liveConfig.scoring.perfectPoints;
+      runStats.perfect += 1;
     } else if (dist <= liveConfig.scoring.aproapeTolerancePx) {
       tier = 'aproape';
       pts = liveConfig.scoring.aproapePoints;
+      runStats.aproape += 1;
+    } else {
+      runStats.meh += 1;
     }
 
-    runScore += pts;
     combo += 1;
+    const mult = getComboMultiplier(combo);
+    const awardedPts = pts * mult;
+    runScore += awardedPts;
     if (combo > maxCombo) maxCombo = combo;
     queueHitEvent({
       kind: 'tap',
@@ -1434,16 +1617,13 @@
       const sunshineEvery = Math.max(1, Math.round(Number(vf.sunshineEvery) || 5));
 
       if (vf.fashionEnabled !== false && combo % fashionEvery === 0) {
-        audio.playSfx('combo_fashion');
-        showComboVfxPopup('combo_fashion', `${combo}x FASHION!`, 2050);
+        showComboVfxPopup('combo_fashion', `${combo}x FASHION!`, 2450);
         triggeredComboVfx = true;
       } else if (vf.mjEnabled !== false && combo % mjEvery === 0) {
-        audio.playSfx('combo_mj');
-        showComboVfxPopup('combo_mj', `${combo}x!`, 1750);
+        showComboVfxPopup('combo_mj', `${combo}x!`, 2150);
         triggeredComboVfx = true;
       } else if (vf.sunshineEnabled !== false && combo % sunshineEvery === 0) {
-        audio.playSfx('combo_sunshine');
-        showComboVfxPopup('combo_sunshine', `${combo}x SUNSHINE!`, 2650);
+        showComboVfxPopup('combo_sunshine', `${combo}x SUNSHINE!`, 3050);
         triggeredComboVfx = true;
       }
     }
@@ -1457,7 +1637,7 @@
       triggerHaptic(5);
     }
 
-    spawnHitEffects(hitLane, candidateStripeY, tier, pts, candidate.hold > 0 ? null : candidate);
+    spawnHitEffects(hitLane, candidateStripeY, tier, awardedPts, candidate.hold > 0 ? null : candidate);
 
     if (candidate.hold > 0) {
       // Hold tile stays active until held to completion (or released cleanly near tail)
@@ -1466,7 +1646,7 @@
       candidate.holdProgress = 0;
       candidate.holdTicksAwarded = 0;
       hudScore.textContent = String(runScore);
-      hudCombo.textContent = `${combo}x`;
+      updateComboUI();
       sendProgress(false);
       return;
     }
@@ -1475,7 +1655,7 @@
     hitNotesCount += 1;
 
     hudScore.textContent = String(runScore);
-    hudCombo.textContent = `${combo}x`;
+    updateComboUI();
     hudProgressFill.style.width = `${Math.round((hitNotesCount / totalSongNotes) * 100)}%`;
 
     sendProgress(false);
@@ -2044,8 +2224,11 @@
     if (!cleaned) return;
 
     nickname = cleaned;
+    team = teamInput ? teamInput.value.trim().slice(0, 14) : '';
     localStorage.setItem('beatline_nickname', nickname);
-    lobbyNickname.textContent = nickname;
+    localStorage.setItem('beatline_team', team);
+    lobbyNickname.textContent = team ? `${nickname} · ${team}` : nickname;
+    requestWakeLock();
 
     await audio.unlock();
     await audio.loadManifest();
@@ -2054,7 +2237,7 @@
     preloadAllBeatmaps();
 
     if (ws && ws.readyState === WebSocket.OPEN) {
-      sendWs({ type: 'join', playerId, nickname });
+      sendWs({ type: 'join', playerId, nickname, team });
     } else {
       connectWebSocket();
     }

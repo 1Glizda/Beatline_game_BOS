@@ -571,8 +571,44 @@ app.get('/api/beatmaps/:songId', (req, res) => {
   }
 });
 
+function backupOfficialBeatmap(songId, incomingBeatmap) {
+  try {
+    const prev = readBeatmapById(songId);
+    if (!prev || !Array.isArray(prev.notes) || prev.notes.length === 0) return null;
+    if (incomingBeatmap && JSON.stringify(prev.notes) === JSON.stringify(incomingBeatmap.notes)) {
+      return null;
+    }
+    const now = Date.now();
+    const d = new Date(now);
+    const stamp = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const holdCount = prev.notes.filter((n) => (n.hold || 0) > 0).length;
+    const backupRec = {
+      id: `bak_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      songId,
+      authorId: 'sys_backup',
+      authorName: 'Auto Backup',
+      chartName: `Previous Official (${stamp})`,
+      createdAt: now,
+      updatedAt: now,
+      promotedAt: null,
+      noteCount: prev.notes.length,
+      holdCount,
+      minDeltaT: prev.minDeltaT || 0.2,
+      beatmap: prev
+    };
+    submissions.unshift(backupRec);
+    if (submissions.length > 500) submissions = submissions.slice(0, 500);
+    saveSubmissionsToDisk();
+    return backupRec;
+  } catch (_) {
+    return null;
+  }
+}
+
 function promoteOfficialBeatmap(songId, cleanBeatmap) {
+  backupOfficialBeatmap(songId, cleanBeatmap);
   beatmapOverrides.set(songId, cleanBeatmap);
+  invalidateServerBeatmapCache(songId);
 
   let persistedToDisk = false;
   try {
@@ -947,20 +983,68 @@ function getSortedRankings() {
   return list;
 }
 
+let currentLeaderId = null;
+
+function broadcastHypeEvent(payload) {
+  broadcastToRole('leaderboard', {
+    type: 'hype_event',
+    ...payload,
+    timestamp: Date.now()
+  });
+}
+
+function checkAndBroadcastNewLeader() {
+  const sorted = getSortedRankings();
+  if (sorted.length === 0) {
+    currentLeaderId = null;
+    return;
+  }
+  const top = sorted[0];
+  if (top.bestScore > 0 && top.id !== currentLeaderId) {
+    const hadPreviousLeader = currentLeaderId !== null;
+    currentLeaderId = top.id;
+    if (hadPreviousLeader || sorted.length >= 1) {
+      broadcastHypeEvent({
+        kind: 'new_leader',
+        nickname: top.nickname,
+        team: top.team || '',
+        score: top.bestScore,
+        combo: top.bestCombo
+      });
+    }
+  }
+}
+
 function buildLeaderboardPayload() {
   const sorted = getSortedRankings();
   let connectedPlayers = 0;
   let activePlayers = 0;
   let totalRuns = 0;
+  const teamMap = new Map();
 
   const rankings = sorted.map((p, idx) => {
     if (p.connected) connectedPlayers += 1;
     if (p.connected && p.status === 'playing') activePlayers += 1;
     totalRuns += p.runs;
+
+    if (p.team) {
+      const key = p.team.toLowerCase();
+      let rec = teamMap.get(key);
+      if (!rec) {
+        rec = { team: p.team, totalScore: 0, bestScore: 0, members: 0, activeCount: 0 };
+        teamMap.set(key, rec);
+      }
+      rec.totalScore += p.bestScore;
+      if (p.bestScore > rec.bestScore) rec.bestScore = p.bestScore;
+      rec.members += 1;
+      if (p.connected && p.status === 'playing') rec.activeCount += 1;
+    }
+
     return {
       rank: idx + 1,
       id: p.id,
       nickname: p.nickname,
+      team: p.team || '',
       bestScore: p.bestScore,
       bestStage: p.bestStage,
       bestCombo: p.bestCombo,
@@ -973,8 +1057,21 @@ function buildLeaderboardPayload() {
     };
   });
 
+  const teamRankings = Array.from(teamMap.values())
+    .map((t) => ({
+      ...t,
+      avgScore: t.members > 0 ? Math.round(t.totalScore / t.members) : 0
+    }))
+    .sort((a, b) => {
+      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+      if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
+      return a.team.localeCompare(b.team);
+    })
+    .map((t, idx) => ({ rank: idx + 1, ...t }));
+
   return {
     rankings,
+    teamRankings,
     stats: {
       connectedPlayers,
       activePlayers,
@@ -1027,6 +1124,7 @@ function broadcastLeaderboardNow() {
   broadcastToRole('leaderboard', {
     type: 'leaderboard_update',
     rankings: payload.rankings,
+    teamRankings: payload.teamRankings,
     stats: payload.stats
   });
   leaderboardDirty = false;
@@ -1096,6 +1194,7 @@ function executeHostCommand(cmd) {
       }
     }
     gameState.resetEpoch += 1;
+    currentLeaderId = null;
     broadcastGameState();
     broadcastLeaderboardNow();
   } else if (action === 'kick_player') {
@@ -1183,10 +1282,16 @@ function canPlayerStartOfficialRun() {
   return gameState.timerStatus === 'running' && getRemainingMs() > 0;
 }
 
+function getComboMultiplier(comboVal) {
+  if (comboVal >= 40) return 3;
+  if (comboVal >= 20) return 2;
+  return 1;
+}
+
 function applyRunScoreCeiling(activeRun, now) {
   const elapsedSec = Math.max(1, (now - activeRun.startedAt) / 1000);
-  const maxPerNote = (gameConfig.scoring.perfectPoints || 300) + (gameConfig.scoring.holdCompleteBonus || 150) + 20 * (gameConfig.scoring.holdTickPoints || 25);
-  // Defense-in-depth hard ceiling: even 15 notes/sec of max hold tiles cannot exceed this
+  const maxPerNote = ((gameConfig.scoring.perfectPoints || 300) + (gameConfig.scoring.holdCompleteBonus || 150)) * 3 + 20 * (gameConfig.scoring.holdTickPoints || 25);
+  // Defense-in-depth hard ceiling: even 15 notes/sec of max 3x hold tiles cannot exceed this
   const ceiling = Math.ceil((elapsedSec + 5) * 15 * maxPerNote);
   if (activeRun.score > ceiling) {
     activeRun.score = ceiling;
@@ -1231,10 +1336,20 @@ function scoreHitBatch(player, events, now) {
       else continue;
 
       run.hitIndices.add(noteIndex);
-      run.score += pts;
       run.combo += 1;
+      const mult = getComboMultiplier(run.combo);
+      run.score += pts * mult;
       if (run.combo > run.maxCombo) run.maxCombo = run.combo;
       run.totalHits += 1;
+      if (run.combo >= 50 && run.combo % 50 === 0) {
+        broadcastHypeEvent({
+          kind: 'on_fire',
+          nickname: player.nickname,
+          team: player.team || '',
+          combo: run.combo,
+          score: run.score
+        });
+      }
       mutated = true;
     } else if (ev.kind === 'hold_complete') {
       const holdDur = Number(note.hold || 0);
@@ -1246,7 +1361,8 @@ function scoreHitBatch(player, events, now) {
       const ticks = Math.min(maxTicks, toSafeNonNegInt(ev.ticks, 0));
       const tickPts = ticks * scoring.holdTickPoints;
       const fullBonus = scoring.holdCompleteBonus;
-      const bonus = ev.full ? fullBonus : Math.round(fullBonus * 0.67);
+      const mult = getComboMultiplier(run.combo);
+      const bonus = (ev.full ? fullBonus : Math.round(fullBonus * 0.67)) * mult;
 
       run.holdCompleted.add(noteIndex);
       run.score += tickPts + bonus;
@@ -1263,9 +1379,14 @@ function scoreHitBatch(player, events, now) {
     player.connected = true;
     player.lastSeen = now;
 
-    if (run.score > player.bestScore) player.bestScore = run.score;
+    let improvedBest = false;
+    if (run.score > player.bestScore) {
+      player.bestScore = run.score;
+      improvedBest = true;
+    }
     if (run.maxCombo > player.bestCombo) player.bestCombo = run.maxCombo;
     if (run.stage > player.bestStage) player.bestStage = run.stage;
+    if (improvedBest) checkAndBroadcastNewLeader();
     leaderboardDirty = true;
   }
   return mutated;
@@ -1303,6 +1424,7 @@ wss.on('connection', (ws, req) => {
           safeSend(ws, JSON.stringify({ type: 'error', message: 'Nickname is required.' }));
           return;
         }
+        const team = sanitizeText(msg.team, 14, '');
 
         let playerId = sanitizePlayerId(msg.playerId);
         if (!playerId) {
@@ -1315,12 +1437,14 @@ wss.on('connection', (ws, req) => {
         let player = players.get(playerId);
         if (player) {
           player.nickname = nickname;
+          player.team = team;
           player.connected = true;
           player.lastSeen = now;
         } else {
           player = {
             id: playerId,
             nickname,
+            team,
             bestScore: 0,
             bestStage: gameState.tieBreakerMode ? 4 : 1,
             bestCombo: 0,
@@ -1344,6 +1468,7 @@ wss.on('connection', (ws, req) => {
           player: {
             id: player.id,
             nickname: player.nickname,
+            team: player.team || '',
             bestScore: player.bestScore,
             bestStage: player.bestStage,
             bestCombo: player.bestCombo,

@@ -9,8 +9,16 @@
   };
 
   // DOM Elements
+  const confettiCanvas = document.getElementById('confetti-canvas');
+  const hypeBanner = document.getElementById('hype-banner');
+  const hypeKicker = document.getElementById('hype-kicker');
+  const hypeMain = document.getElementById('hype-main');
+  const hypeSub = document.getElementById('hype-sub');
   const announceBanner = document.getElementById('announce-banner');
   const brandTitle = document.getElementById('brand-title');
+  const leaderboardSidebar = document.getElementById('leaderboard-sidebar');
+  const teamsCard = document.getElementById('teams-card');
+  const teamsList = document.getElementById('teams-list');
   const legPerfectLabel = document.getElementById('leg-perfect-label');
   const legPerfectPts = document.getElementById('leg-perfect-pts');
   const legAproapeLabel = document.getElementById('leg-aproape-label');
@@ -47,6 +55,120 @@
   let unlockedPin = '';
   let lastRenderedQrUrl = '';
   let announceTimer = null;
+  let hypeTimer = null;
+  const confettiPieces = [];
+  let confettiRaf = 0;
+
+  function resizeConfettiCanvas() {
+    if (!confettiCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+    confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+  }
+  resizeConfettiCanvas();
+  window.addEventListener('resize', resizeConfettiCanvas);
+
+  function spawnConfettiBurst(kind) {
+    if (!confettiCanvas) return;
+    const w = confettiCanvas.width;
+    const h = confettiCanvas.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const palette = kind === 'on_fire'
+      ? ['#ff2e93', '#ff7b00', '#ffd166', '#00f5d4', '#a855f7']
+      : ['#ffd166', '#ffb703', '#00f5d4', '#ff2e93', '#38ef7d', '#ffffff'];
+    const count = kind === 'new_leader' ? 110 : 75;
+    for (let i = 0; i < count; i += 1) {
+      const fromLeft = i % 2 === 0;
+      const originX = fromLeft ? w * (0.18 + Math.random() * 0.25) : w * (0.57 + Math.random() * 0.25);
+      const originY = h * (0.12 + Math.random() * 0.14);
+      const angle = (fromLeft ? -0.35 : -Math.PI + 0.35) + (Math.random() - 0.5) * 1.4;
+      const speed = (6 + Math.random() * 11) * dpr;
+      confettiPieces.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4 * dpr,
+        size: (6 + Math.random() * 7) * dpr,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.28,
+        color: palette[i % palette.length],
+        life: 1.0,
+        decay: 0.007 + Math.random() * 0.007
+      });
+    }
+    if (!confettiRaf) {
+      confettiRaf = requestAnimationFrame(stepConfetti);
+    }
+  }
+
+  function stepConfetti() {
+    if (!confettiCanvas) {
+      confettiRaf = 0;
+      return;
+    }
+    const ctx = confettiCanvas.getContext('2d');
+    const w = confettiCanvas.width;
+    const h = confettiCanvas.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.clearRect(0, 0, w, h);
+
+    for (let i = confettiPieces.length - 1; i >= 0; i -= 1) {
+      const p = confettiPieces[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.26 * dpr;
+      p.vx *= 0.985;
+      p.rot += p.vrot;
+      p.life -= p.decay;
+      if (p.life <= 0 || p.y > h + 40) {
+        confettiPieces.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+      ctx.restore();
+    }
+
+    if (confettiPieces.length > 0) {
+      confettiRaf = requestAnimationFrame(stepConfetti);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+      confettiRaf = 0;
+    }
+  }
+
+  function showHypeEvent(ev) {
+    if (!ev || !hypeBanner) return;
+    const isLeader = ev.kind === 'new_leader';
+    const isFire = ev.kind === 'on_fire';
+    if (!isLeader && !isFire) return;
+
+    hypeBanner.classList.remove('hidden', 'kind-leader', 'kind-fire');
+    void hypeBanner.offsetWidth;
+    hypeBanner.classList.add(isLeader ? 'kind-leader' : 'kind-fire');
+
+    const teamSuffix = ev.team ? ` [${ev.team}]` : '';
+    if (isLeader) {
+      hypeKicker.textContent = '👑 NEW #1!';
+      hypeMain.textContent = `${ev.nickname || 'Player'}${teamSuffix}`;
+      hypeSub.textContent = `${Number(ev.score || 0).toLocaleString()} pts`;
+    } else {
+      hypeKicker.textContent = `🔥 ${Number(ev.combo || 50)}x ON FIRE!`;
+      hypeMain.textContent = `${ev.nickname || 'Player'}${teamSuffix}`;
+      hypeSub.textContent = `${Number(ev.score || 0).toLocaleString()} pts`;
+    }
+
+    spawnConfettiBurst(ev.kind);
+
+    if (hypeTimer) clearTimeout(hypeTimer);
+    hypeTimer = setTimeout(() => {
+      hypeBanner.classList.add('hidden');
+    }, 4200);
+  }
 
   function showAnnouncement(text) {
     if (!text) return;
@@ -252,6 +374,12 @@
       nameSpan.textContent = p.nickname;
       playerWrap.appendChild(dot);
       playerWrap.appendChild(nameSpan);
+      if (p.team) {
+        const teamSpan = document.createElement('span');
+        teamSpan.className = 'team-tag';
+        teamSpan.textContent = p.team;
+        playerWrap.appendChild(teamSpan);
+      }
       tdName.appendChild(playerWrap);
 
       // Score cell
@@ -283,6 +411,59 @@
     }
 
     rankingsBody.appendChild(fragment);
+  }
+
+  function renderTeamRankings(teamRankings) {
+    if (!teamsCard || !teamsList) return;
+    const list = Array.isArray(teamRankings) ? teamRankings : [];
+    const hasTeams = list.length > 0;
+    teamsCard.classList.toggle('hidden', !hasTeams);
+    if (leaderboardSidebar) {
+      leaderboardSidebar.classList.toggle('has-teams', hasTeams);
+    }
+    teamsList.textContent = '';
+    if (!hasTeams) return;
+
+    const fragment = document.createDocumentFragment();
+    const limit = Math.min(list.length, 6);
+    for (let i = 0; i < limit; i += 1) {
+      const t = list[i];
+      const row = document.createElement('div');
+      row.className = `team-row${t.rank === 1 ? ' t1' : ''}`;
+
+      const rankEl = document.createElement('span');
+      rankEl.className = 'team-rank tabular';
+      rankEl.textContent = `#${t.rank}`;
+
+      const infoEl = document.createElement('div');
+      infoEl.className = 'team-info';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'team-name';
+      nameEl.textContent = t.team;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'team-meta';
+      const memberLabel = t.members === 1 ? '1 player' : `${t.members} players`;
+      metaEl.textContent = t.activeCount > 0 ? `${memberLabel} · ${t.activeCount} live` : memberLabel;
+      infoEl.appendChild(nameEl);
+      infoEl.appendChild(metaEl);
+
+      const scoresEl = document.createElement('div');
+      scoresEl.className = 'team-scores';
+      const totalEl = document.createElement('span');
+      totalEl.className = 'team-total';
+      totalEl.textContent = Number(t.totalScore || 0).toLocaleString();
+      const avgEl = document.createElement('span');
+      avgEl.className = 'team-avg';
+      avgEl.textContent = `avg ${Number(t.avgScore || 0).toLocaleString()}`;
+      scoresEl.appendChild(totalEl);
+      scoresEl.appendChild(avgEl);
+
+      row.appendChild(rankEl);
+      row.appendChild(infoEl);
+      row.appendChild(scoresEl);
+      fragment.appendChild(row);
+    }
+    teamsList.appendChild(fragment);
   }
 
   // ==========================================================================
@@ -321,9 +502,13 @@
         if (msg.config) applyPublicConfig(msg.config);
         if (msg.leaderboard) {
           renderLeaderboard(msg.leaderboard.rankings, msg.leaderboard.stats);
+          renderTeamRankings(msg.leaderboard.teamRankings);
         }
       } else if (msg.type === 'leaderboard_update') {
         renderLeaderboard(msg.rankings, msg.stats);
+        renderTeamRankings(msg.teamRankings);
+      } else if (msg.type === 'hype_event') {
+        showHypeEvent(msg);
       } else if (msg.type === 'game_state' || msg.type === 'timer_sync') {
         applyGameState(msg.gameState);
       } else if (msg.type === 'config_update') {

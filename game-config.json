@@ -23,6 +23,18 @@
     "tutorialEnabled": true,
     "freePlayMode": true
   },
+  "vfx": {
+    "enabled": true,
+    "volume": 1.2,
+    "sizeScale": 1,
+    "position": "center",
+    "mjEnabled": true,
+    "mjEvery": 30,
+    "sunshineEnabled": true,
+    "sunshineEvery": 15,
+    "fashionEnabled": true,
+    "fashionEvery": 50
+  },
   "songs": {
     "1": {
       "title": "Children",

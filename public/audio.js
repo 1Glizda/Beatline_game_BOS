@@ -632,6 +632,11 @@
       } else if (name === 'life_heal') {
         this._tone(659.25, 'sine', 0.09, 0.11, now);
         this._tone(987.77, 'triangle', 0.14, 0.12, now + 0.045);
+      } else if (name === 'countdown_tick') {
+        this._tone(660, 'sine', 0.075, 0.12, now);
+      } else if (name === 'countdown_go') {
+        this._tone(987.77, 'sine', 0.09, 0.14, now);
+        this._tone(1318.51, 'triangle', 0.16, 0.15, now + 0.03);
       } else if (name === 'fail') {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();

@@ -27,7 +27,10 @@
         </div>
         <div class="hud-cell hud-combo-wrap">
           <span class="hud-label">COMBO</span>
-          <span id="hud-combo" class="hud-value combo-val tabular">0x</span>
+          <span class="combo-line">
+            <span id="hud-combo" class="hud-value combo-val tabular">0x</span>
+            <span id="hud-mult-badge" class="mult-badge hidden">2x</span>
+          </span>
         </div>
         <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit Tutorial">✕</button>
         <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
@@ -77,6 +80,11 @@
       <div id="stage-banner-title" class="banner-title">Next: Billie Jean</div>
     </div>
 
+    <!-- 3-2-1 Countdown Overlay -->
+    <div id="countdown-overlay" class="countdown-overlay hidden" aria-hidden="true">
+      <div id="countdown-num" class="countdown-num">3</div>
+    </div>
+
     <!-- 1. Join Screen Overlay -->
     <section id="screen-join" class="overlay-screen">
       <div class="card">
@@ -96,6 +104,23 @@
             placeholder="e.g. DJ_Alex"
             required
           >
+          <label for="team-input" class="input-label">Team / Dept <span class="opt-tag">(Optional)</span></label>
+          <input
+            id="team-input"
+            type="text"
+            maxlength="14"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            placeholder="e.g. Sales, Eng, Alpha…"
+          >
+          <div id="team-presets" class="team-presets">
+            <button type="button" class="team-chip" data-team="">Solo</button>
+            <button type="button" class="team-chip" data-team="Alpha">Alpha</button>
+            <button type="button" class="team-chip" data-team="Beta">Beta</button>
+            <button type="button" class="team-chip" data-team="Gamma">Gamma</button>
+            <button type="button" class="team-chip" data-team="Delta">Delta</button>
+          </div>
           <button id="join-btn" class="primary-btn" type="submit">JOIN GAME</button>
         </form>
 
@@ -156,6 +181,23 @@
       <div class="card result-card">
         <div id="result-badge" class="result-badge fail">WIPEOUT!</div>
         <h2 id="result-reason" class="result-reason">Missed a tile!</h2>
+
+        <!-- Grade & Accuracy Breakdown -->
+        <div class="grade-bar">
+          <div id="result-grade" class="grade-pill grade-s">S</div>
+          <div class="grade-details">
+            <div class="grade-acc-row">
+              <span class="muted-label">ACCURACY</span>
+              <strong id="result-accuracy" class="grade-acc-val tabular">100%</strong>
+            </div>
+            <div class="acc-pills">
+              <span class="acc-chip gold">PERF <b id="stat-perfect" class="tabular">0</b></span>
+              <span class="acc-chip cyan">APRO <b id="stat-aproape" class="tabular">0</b></span>
+              <span class="acc-chip white">MEH <b id="stat-meh" class="tabular">0</b></span>
+              <span class="acc-chip red">MISS <b id="stat-miss" class="tabular">0</b></span>
+            </div>
+          </div>
+        </div>
 
         <div class="stats-row">
           <div class="stat-box">
