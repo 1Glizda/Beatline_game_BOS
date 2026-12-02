@@ -513,6 +513,7 @@
   let hitNotesCount = 0;
   let totalSongNotes = 0;
   let songTime = 0;
+  let pendingTrackAudioKey = null;
   let transitionBreather = false;
   let transitionTimer = null;
   let lastProgressSentAt = 0;
@@ -1518,6 +1519,7 @@
 
   function exitTutorialToLobby() {
     cancelCountdown();
+    pendingTrackAudioKey = null;
     runActive = false;
     stageReady = false;
     isTutorial = false;
@@ -1592,6 +1594,7 @@
 
   async function beginStage(stage, isInitialRunStart = false) {
     stageReady = false;
+    pendingTrackAudioKey = null;
     cancelCountdown();
     audio.stopTrack();
     tiles = [];
@@ -1649,15 +1652,38 @@
       holdProgress: 0,
       holdTicksAwarded: 0
     }));
-    assignNonOverlappingOffsets(preparedTiles, getEffectiveApproachTime(map));
+    const approachTime = getEffectiveApproachTime(map);
+    assignNonOverlappingOffsets(preparedTiles, approachTime);
     tiles = preparedTiles;
     firstActiveTileIdx = 0;
+
+    // Ensure the very first tile(s) always scroll in smoothly from above the top edge (never pop in mid-screen)
+    const pxPerSec = beatLineY / approachTime;
+    let initialSongTime = 0;
+    const checkCount = Math.min(preparedTiles.length, 4);
+    for (let i = 0; i < checkCount; i += 1) {
+      const ft = preparedTiles[i];
+      const bottomOffset = tileHeight * (1 - ft.stripeOffset);
+      const neededLeadSec = (beatLineY + bottomOffset + 24) / pxPerSec;
+      const candidateStart = ft.time - neededLeadSec;
+      if (candidateStart < initialSongTime) {
+        initialSongTime = candidateStart;
+      }
+    }
+    songTime = initialSongTime;
 
     backingEvents = (map.backing || []).map((b) => ({ ...b }));
     nextBackingIdx = 0;
 
     if (audio.hasCustomTrack(map.audioKey)) {
-      audio.startTrack(map.audioKey, 0, speedMultiplier);
+      if (songTime < 0) {
+        pendingTrackAudioKey = map.audioKey;
+      } else {
+        pendingTrackAudioKey = null;
+        audio.startTrack(map.audioKey, 0, speedMultiplier);
+      }
+    } else {
+      pendingTrackAudioKey = null;
     }
 
     stageReady = true;
@@ -1695,6 +1721,7 @@
   function triggerSongClear() {
     if (!runActive || transitionBreather) return;
     transitionBreather = true;
+    pendingTrackAudioKey = null;
     audio.stopTrack();
     audio.playSfx('song_clear');
     showGifOverlay('song_clear', 1700);
@@ -1776,6 +1803,7 @@
 
   function triggerFail(reasonText) {
     cancelCountdown();
+    pendingTrackAudioKey = null;
     if (!runActive) return;
     runActive = false;
     stageReady = false;
@@ -1825,6 +1853,7 @@
 
   function finishRunTimeUp() {
     cancelCountdown();
+    pendingTrackAudioKey = null;
     if (!runActive) return;
     runActive = false;
     stageReady = false;
@@ -2230,6 +2259,57 @@
   canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // Keyboard bindings: 1, 2, 3, 4 (top row + numpad) with full hold-tile support
+  const KEY_TO_LANE = {
+    '1': 0, Digit1: 0, Numpad1: 0,
+    '2': 1, Digit2: 1, Numpad2: 1,
+    '3': 2, Digit3: 2, Numpad3: 2,
+    '4': 3, Digit4: 3, Numpad4: 3
+  };
+  const KEY_POINTER_BASE = 9000;
+  const heldKeyLanes = new Set();
+
+  function getLaneFromKeyEvent(e) {
+    if (e.code in KEY_TO_LANE) return KEY_TO_LANE[e.code];
+    if (e.key in KEY_TO_LANE) return KEY_TO_LANE[e.key];
+    return -1;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const lane = getLaneFromKeyEvent(e);
+    if (lane === -1) return;
+    if (!runActive || uiScreen !== 'playing') return;
+
+    e.preventDefault();
+    if (heldKeyLanes.has(lane)) return;
+    heldKeyLanes.add(lane);
+    audio.unlock();
+
+    const pid = KEY_POINTER_BASE + lane;
+    pointerToLane.set(pid, lane);
+    laneActivePointers[lane].add(pid);
+    const laneW = cssWidth / 4;
+    handleLaneTap(lane, lane * laneW + laneW * 0.5, beatLineY, pid);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const lane = getLaneFromKeyEvent(e);
+    if (lane === -1 || !heldKeyLanes.has(lane)) return;
+    heldKeyLanes.delete(lane);
+    releasePointer({ pointerId: KEY_POINTER_BASE + lane });
+  });
+
+  window.addEventListener('blur', () => {
+    if (heldKeyLanes.size === 0) return;
+    for (const lane of Array.from(heldKeyLanes)) {
+      heldKeyLanes.delete(lane);
+      releasePointer({ pointerId: KEY_POINTER_BASE + lane });
+    }
+  });
+
   // ==========================================================================
   // Main 60fps Canvas Render & Sync Loop (Sprite-Cached & Zero-GC)
   // ==========================================================================
@@ -2285,11 +2365,20 @@
 
     // Update gameplay clock & backing events (locked to Web Audio track clock when MP3 plays)
     if (runActive && currentSong && stageReady && !transitionBreather) {
-      const trackTime = audio.getTrackTime();
-      if (trackTime !== null) {
-        songTime = trackTime;
-      } else {
+      if (pendingTrackAudioKey) {
         songTime += dt * speedMultiplier;
+        if (songTime >= 0) {
+          const keyToStart = pendingTrackAudioKey;
+          pendingTrackAudioKey = null;
+          audio.startTrack(keyToStart, Math.max(0, songTime), speedMultiplier);
+        }
+      } else {
+        const trackTime = audio.getTrackTime();
+        if (trackTime !== null) {
+          songTime = trackTime;
+        } else {
+          songTime += dt * speedMultiplier;
+        }
       }
 
       if (isTutorial) {
