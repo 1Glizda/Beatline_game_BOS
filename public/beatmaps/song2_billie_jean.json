@@ -6,133 +6,139 @@
   "difficulty": "Medium",
   "bpm": 116.77,
   "duration": 30.264,
-  "approachTime": 0.84,
-  "minDeltaT": 0.133,
+  "approachTime": 0.89,
+  "minDeltaT": 0.22,
   "synthVoice": "funk_synth",
   "audioKey": "song2_billie_jean",
-  "leadIn": 0.72,
+  "leadIn": 0.759,
   "notes": [
     {
-      "time": 0.72,
+      "time": 0.759,
       "lane": 2,
       "midi": 67,
-      "dur": 0.25,
-      "hold": 0.25
+      "dur": 0.48,
+      "hold": 0.48
     },
     {
-      "time": 1.362,
+      "time": 1.53,
       "lane": 1,
       "midi": 64,
-      "dur": 0.25,
-      "hold": 0.25
+      "dur": 0.48,
+      "hold": 0.48
     },
     {
-      "time": 2.775,
+      "time": 2.814,
       "lane": 0,
       "midi": 64,
-      "dur": 0.25,
-      "hold": 0.25
+      "dur": 0.48,
+      "hold": 0.48
     },
     {
-      "time": 3.546,
+      "time": 3.585,
       "lane": 1,
       "midi": 67,
-      "dur": 0.25,
-      "hold": 0.25
+      "dur": 0.48,
+      "hold": 0.48
     },
     {
-      "time": 5.087,
+      "time": 5.126,
       "lane": 3,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 5.329,
+      "time": 5.383,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 5.584,
+      "time": 5.64,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 5.84,
+      "time": 5.897,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 6.095,
+      "time": 6.154,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 6.362,
+      "time": 6.411,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 6.618,
+      "time": 6.668,
       "lane": 3,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 6.873,
+      "time": 6.925,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 7.182,
       "lane": 0,
       "midi": 64,
       "dur": 0.24
     },
     {
-      "time": 7.143,
-      "lane": 1,
-      "midi": 67,
-      "dur": 0.24
-    },
-    {
-      "time": 7.663,
+      "time": 7.696,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 7.895,
+      "time": 7.952,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 8.299,
+      "time": 8.209,
       "lane": 2,
       "midi": 71,
       "dur": 0.25,
       "hold": 0.25
     },
     {
-      "time": 8.684,
+      "time": 8.723,
       "lane": 0,
       "midi": 64,
       "dur": 0.24
     },
     {
-      "time": 9.427,
-      "lane": 3,
+      "time": 9.237,
+      "lane": 0,
+      "midi": 64,
+      "dur": 0.24
+    },
+    {
+      "time": 9.494,
+      "lane": 2,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 9.706,
+      "time": 9.751,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 9.961,
+      "time": 10.008,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
@@ -168,26 +174,20 @@
       "dur": 0.24
     },
     {
-      "time": 11.773,
-      "lane": 1,
+      "time": 11.806,
+      "lane": 0,
       "midi": 67,
       "dur": 0.25,
       "hold": 0.25
     },
     {
-      "time": 12.156,
+      "time": 12.32,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 12.538,
-      "lane": 3,
-      "midi": 67,
-      "dur": 0.24
-    },
-    {
-      "time": 12.795,
+      "time": 12.577,
       "lane": 3,
       "midi": 71,
       "dur": 0.24
@@ -205,25 +205,25 @@
       "dur": 0.24
     },
     {
-      "time": 14.593,
+      "time": 14.632,
       "lane": 0,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 14.85,
+      "time": 14.889,
       "lane": 3,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 15.604,
+      "time": 15.66,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 15.848,
+      "time": 15.917,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
@@ -235,80 +235,80 @@
       "dur": 0.24
     },
     {
-      "time": 17.034,
+      "time": 16.944,
       "lane": 2,
       "midi": 71,
-      "dur": 0.257,
-      "hold": 0.257
+      "dur": 0.5,
+      "hold": 0.5
     },
     {
-      "time": 19.475,
+      "time": 19.514,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 19.732,
+      "time": 19.771,
       "lane": 3,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 19.988,
+      "time": 20.027,
       "lane": 1,
       "midi": 67,
       "dur": 0.339,
       "hold": 0.339
     },
     {
-      "time": 20.759,
+      "time": 20.798,
       "lane": 2,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 21.016,
+      "time": 21.055,
       "lane": 3,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 22.837,
+      "time": 22.854,
       "lane": 2,
       "midi": 71,
       "dur": 0.24
     },
     {
-      "time": 23.046,
+      "time": 23.11,
       "lane": 3,
       "midi": 74,
       "dur": 0.24
     },
     {
-      "time": 23.847,
+      "time": 23.881,
       "lane": 1,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 24.099,
+      "time": 24.138,
       "lane": 2,
       "midi": 71,
       "dur": 0.25,
       "hold": 0.25
     },
     {
-      "time": 24.87,
+      "time": 24.909,
       "lane": 2,
       "midi": 67,
       "dur": 0.24
     },
     {
-      "time": 25.127,
+      "time": 25.166,
       "lane": 1,
       "midi": 71,
-      "dur": 0.362,
-      "hold": 0.362
+      "dur": 0.5,
+      "hold": 0.5
     },
     {
       "time": 26.411,

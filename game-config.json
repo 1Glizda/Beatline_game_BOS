@@ -1,7 +1,7 @@
 {
   "eventTitle": "BeatLine Party",
-  "hostPin": "1234",
-  "trialDurationSec": 300,
+  "hostPin": "5534",
+  "trialDurationSec": 600,
   "scoring": {
     "perfectTolerancePx": 10,
     "aproapeTolerancePx": 30,

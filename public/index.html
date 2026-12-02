@@ -10,38 +10,39 @@
 </head>
 <body>
   <div id="app">
-    <!-- Compact Top Gameplay HUD -->
+    <!-- Ultra-Compact Single-Row Gameplay HUD -->
     <header id="hud" class="hud hidden">
-      <div class="hud-top">
-        <div class="hud-cell hud-timer-wrap">
-          <span class="hud-label">TIME</span>
-          <span id="hud-timer" class="hud-value tabular">05:00</span>
+      <div class="hud-bar">
+        <div class="hud-left">
+          <div class="hud-stage-line">
+            <span id="hud-stage-badge" class="stage-badge">S1</span>
+            <span id="hud-song-title" class="hud-song">Children</span>
+          </div>
+          <div id="hud-lives" class="hud-lives" aria-label="Lives remaining">
+            <span class="life-heart" data-life="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+            <span class="life-heart" data-life="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+            <span class="life-heart" data-life="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+          </div>
         </div>
-        <div class="hud-cell hud-song-wrap">
-          <span id="hud-stage-badge" class="stage-badge">S1</span>
-          <span id="hud-song-title" class="hud-song">Children</span>
-        </div>
-        <div class="hud-cell hud-score-wrap">
-          <span class="hud-label">SCORE</span>
-          <span id="hud-score" class="hud-value tabular">0</span>
-        </div>
-        <div class="hud-cell hud-combo-wrap">
-          <span class="hud-label">COMBO</span>
+
+        <div class="hud-center">
+          <span id="hud-score" class="hud-score tabular">0</span>
           <span class="combo-line">
-            <span id="hud-combo" class="hud-value combo-val tabular">0x</span>
+            <span id="hud-combo" class="hud-combo tabular">0x</span>
             <span id="hud-mult-badge" class="mult-badge hidden">2x</span>
           </span>
         </div>
-        <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit Tutorial">✕</button>
-        <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+
+        <div class="hud-right">
+          <span id="hud-timer" class="hud-timer tabular">05:00</span>
+          <div class="hud-actions">
+            <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit">✕</button>
+            <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+          </div>
+        </div>
       </div>
       <div class="hud-progress-track">
         <div id="hud-progress-fill" class="hud-progress-fill"></div>
-      </div>
-      <div id="hud-lives" class="hud-lives" aria-label="Lives remaining">
-        <span class="life-heart" data-life="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
-        <span class="life-heart" data-life="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
-        <span class="life-heart" data-life="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
       </div>
     </header>
 
@@ -68,7 +69,7 @@
       <div id="tutorial-combo-label" class="tutorial-combo-label">OIIA!</div>
     </div>
 
-    <!-- Non-intrusive Upper-Corner MJ Combo Popup (Every 10x Combo) -->
+    <!-- Non-intrusive Combo VFX Popup (Sunshine / MJ / Fashion) -->
     <div id="mj-combo-popup" class="mj-combo-popup hidden" aria-hidden="true">
       <img id="mj-combo-img" src="/assets/gifs/combo_mj.webp" alt="Combo VFX">
       <div id="mj-combo-label" class="mj-combo-label">10x!</div>
@@ -76,7 +77,7 @@
 
     <!-- Stage Transition Banner -->
     <div id="stage-banner" class="stage-banner hidden" aria-hidden="true">
-      <div id="stage-banner-kicker" class="banner-kicker">STAGE CLEAR!</div>
+      <div id="stage-banner-kicker" class="banner-kicker">STAGE CLEAR</div>
       <div id="stage-banner-title" class="banner-title">Next: Billie Jean</div>
     </div>
 
@@ -87,79 +88,90 @@
 
     <!-- 1. Join Screen Overlay -->
     <section id="screen-join" class="overlay-screen">
-      <div class="card">
-        <div class="brand-pill">OFFLINE PARTY RHYTHM</div>
-        <h1 class="hero-title">BeatLine <span>Party</span></h1>
-        <p class="hero-sub">Tap the glowing stripe on the Beat Line. Miss once or tap an empty lane and your run resets!</p>
+      <div class="card join-card">
+        <div class="brand-lockup">
+          <h1 class="hero-title">BeatLine <span>Party</span></h1>
+          <p class="hero-sub">Hit the gold stripe on the Beat Line. 3 lives per run.</p>
+        </div>
 
         <form id="join-form" class="join-form">
-          <label for="nickname-input" class="input-label">Your Nickname</label>
-          <input
-            id="nickname-input"
-            type="text"
-            maxlength="20"
-            autocomplete="off"
-            autocapitalize="words"
-            spellcheck="false"
-            placeholder="e.g. DJ_Alex"
-            required
-          >
-          <label for="team-input" class="input-label">Team / Dept <span class="opt-tag">(Optional)</span></label>
-          <input
-            id="team-input"
-            type="text"
-            maxlength="14"
-            autocomplete="off"
-            autocapitalize="words"
-            spellcheck="false"
-            placeholder="e.g. Sales, Eng, Alpha…"
-          >
-          <div id="team-presets" class="team-presets">
-            <button type="button" class="team-chip" data-team="">Solo</button>
-            <button type="button" class="team-chip" data-team="Alpha">Alpha</button>
-            <button type="button" class="team-chip" data-team="Beta">Beta</button>
-            <button type="button" class="team-chip" data-team="Gamma">Gamma</button>
-            <button type="button" class="team-chip" data-team="Delta">Delta</button>
+          <div class="field-group">
+            <label for="nickname-input" class="input-label">Nickname</label>
+            <input
+              id="nickname-input"
+              class="text-input"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              autocapitalize="words"
+              spellcheck="false"
+              placeholder="e.g. DJ_Alex"
+              required
+            >
           </div>
+
+          <div class="field-group">
+            <label class="input-label">Team <span class="opt-tag">Optional</span></label>
+            <input id="team-input" type="hidden" value="">
+            <div id="team-presets" class="team-presets" role="group" aria-label="Select Team">
+              <button type="button" class="team-chip" data-team="">Solo</button>
+              <button type="button" class="team-chip" data-team="Crtv">Crtv</button>
+              <button type="button" class="team-chip" data-team="Comm">Comm</button>
+              <button type="button" class="team-chip" data-team="Sales">Sales</button>
+              <button type="button" class="team-chip" data-team="HR">HR</button>
+              <button type="button" class="team-chip" data-team="Rnd">Rnd</button>
+              <button type="button" class="team-chip" data-team="IT">IT</button>
+            </div>
+          </div>
+
           <button id="join-btn" class="primary-btn" type="submit">JOIN GAME</button>
         </form>
-
-        <div class="legend-mini">
-          <span class="tier gold">PERFECT ≤22px · 300</span>
-          <span class="tier cyan">APROAPE ≤55px · 200</span>
-          <span class="tier white">MEH · 100</span>
-        </div>
       </div>
     </section>
 
     <!-- 2. Lobby / Ready Overlay -->
     <section id="screen-lobby" class="overlay-screen hidden">
-      <div class="card">
+      <div class="card lobby-card">
         <div class="lobby-header">
-          <div>
-            <div class="muted-label">PLAYER</div>
+          <div class="player-identity">
+            <span class="muted-label">READY TO PLAY</span>
             <div id="lobby-nickname" class="player-name">Player</div>
           </div>
-          <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
-        </div>
-
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="muted-label">PERSONAL BEST</span>
-            <span id="lobby-best" class="stat-num tabular">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="muted-label">5:00 CLOCK</span>
-            <span id="lobby-timer" class="stat-num tabular">05:00</span>
+          <div class="header-tools">
+            <button id="lobby-lite-btn" class="pill-toggle" type="button" aria-pressed="false" title="High-FPS Lite Mode for smoother performance on older phones">⚡ Lite</button>
+            <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
           </div>
         </div>
 
-        <div id="lobby-mode-pill" class="mode-pill">Standard 3-Song Trial</div>
-        <div id="lobby-status-msg" class="status-banner">Waiting for Host to start the 5-minute clock…</div>
+        <div class="metrics-strip">
+          <div class="metric-cell">
+            <span class="muted-label">BEST SCORE</span>
+            <span id="lobby-best" class="metric-num gold-text tabular">0</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-cell">
+            <span class="muted-label">CLOCK</span>
+            <span id="lobby-timer" class="metric-num tabular">05:00</span>
+          </div>
+        </div>
+
+        <div class="session-status-box">
+          <div id="lobby-mode-pill" class="mode-line">Standard 3-Song Trial</div>
+          <div id="lobby-status-msg" class="status-line">Waiting for Host to start the clock…</div>
+        </div>
+
+        <!-- Tournament Stage Picker (Retry previous songs or jump to latest unlocked) -->
+        <div id="tournament-picker" class="tournament-picker hidden">
+          <div class="picker-head">
+            <span class="muted-label">TOURNAMENT STAGES</span>
+            <span class="picker-hint">Each song saves its own best</span>
+          </div>
+          <div id="tournament-stage-list" class="tournament-stage-list"></div>
+        </div>
 
         <!-- Song Picker (shown in Free Play / Unlimited Testing Mode) -->
         <div id="freeplay-picker" class="freeplay-picker hidden">
-          <div class="muted-label">PICK SONG TO PLAY (FREE PLAY)</div>
+          <div class="muted-label">SELECT SONG</div>
           <div id="freeplay-song-list" class="freeplay-song-list">
             <button class="song-chip active" data-stage="1" type="button">S1 · Children</button>
             <button class="song-chip" data-stage="2" type="button">S2 · Billie Jean</button>
@@ -169,65 +181,68 @@
           </div>
         </div>
 
-        <button id="start-run-btn" class="primary-btn" type="button" disabled>TAP TO START RUN</button>
-        <button id="tutorial-btn" class="secondary-btn" type="button">🎓 PLAY TUTORIAL (OIIA Cat)</button>
-        <a id="editor-link-btn" class="ghost-btn link-btn hidden" href="/editor">🎹 Open Beatmap Editor</a>
-        <button id="change-name-btn" class="ghost-btn" type="button">Change Nickname</button>
+        <button id="start-run-btn" class="primary-btn" type="button" disabled>START RUN</button>
+
+        <div class="secondary-actions">
+          <button id="tutorial-btn" class="subtle-btn" type="button">🎓 Tutorial</button>
+          <a id="editor-link-btn" class="subtle-btn link-btn hidden" href="/editor">🎹 Editor</a>
+          <button id="change-name-btn" class="subtle-btn" type="button">✏️ Profile</button>
+        </div>
       </div>
     </section>
 
     <!-- 3. Fail / Time's Up Overlay -->
     <section id="screen-result" class="overlay-screen hidden">
       <div class="card result-card">
-        <div id="result-badge" class="result-badge fail">WIPEOUT!</div>
-        <h2 id="result-reason" class="result-reason">Missed a tile!</h2>
+        <div id="result-badge" class="result-badge fail">WIPEOUT</div>
+        <h2 id="result-reason" class="result-reason">Missed a tile</h2>
 
-        <!-- Grade & Accuracy Breakdown -->
-        <div class="grade-bar">
+        <div class="result-hero">
           <div id="result-grade" class="grade-pill grade-s">S</div>
-          <div class="grade-details">
-            <div class="grade-acc-row">
-              <span class="muted-label">ACCURACY</span>
-              <strong id="result-accuracy" class="grade-acc-val tabular">100%</strong>
-            </div>
-            <div class="acc-pills">
-              <span class="acc-chip gold">PERF <b id="stat-perfect" class="tabular">0</b></span>
-              <span class="acc-chip cyan">APRO <b id="stat-aproape" class="tabular">0</b></span>
-              <span class="acc-chip white">MEH <b id="stat-meh" class="tabular">0</b></span>
-              <span class="acc-chip red">MISS <b id="stat-miss" class="tabular">0</b></span>
-            </div>
+          <div class="result-hero-main">
+            <span id="result-score-label" class="muted-label">STAGE SCORE</span>
+            <span id="result-score" class="result-score-big tabular">0</span>
+            <span class="result-acc-sub">Accuracy <strong id="result-accuracy" class="tabular">100%</strong></span>
           </div>
         </div>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="muted-label">RUN SCORE</span>
-            <span id="result-score" class="stat-num tabular">0</span>
+        <div class="acc-grid">
+          <div class="acc-cell gold"><span>PERF</span><b id="stat-perfect" class="tabular">0</b></div>
+          <div class="acc-cell cyan"><span>APRO</span><b id="stat-aproape" class="tabular">0</b></div>
+          <div class="acc-cell"><span>MEH</span><b id="stat-meh" class="tabular">0</b></div>
+          <div class="acc-cell red"><span>MISS</span><b id="stat-miss" class="tabular">0</b></div>
+        </div>
+
+        <div class="result-meta-row">
+          <div class="meta-item">
+            <span class="muted-label">BEST</span>
+            <span id="result-best" class="meta-val gold-text tabular">0</span>
           </div>
-          <div class="stat-box">
-            <span class="muted-label">PERSONAL BEST</span>
-            <span id="result-best" class="stat-num gold-text tabular">0</span>
+          <div class="meta-item">
+            <span class="muted-label">STAGE</span>
+            <span id="result-stage" class="meta-val">S1</span>
+          </div>
+          <div class="meta-item">
+            <span class="muted-label">RANK</span>
+            <span id="result-rank" class="meta-val tabular">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="muted-label">LEFT</span>
+            <span id="result-timer" class="meta-val tabular">05:00</span>
           </div>
         </div>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <span class="muted-label">STAGE REACHED</span>
-            <span id="result-stage" class="stat-num-sm">S1</span>
+        <div id="result-stage-picker" class="result-stage-picker hidden">
+          <div class="picker-head">
+            <span class="muted-label">SELECT NEXT STAGE</span>
+            <span class="picker-hint">Tap any unlocked song</span>
           </div>
-          <div class="stat-box">
-            <span class="muted-label">LIVE RANK</span>
-            <span id="result-rank" class="stat-num-sm tabular">—</span>
-          </div>
-          <div class="stat-box">
-            <span class="muted-label">CLOCK LEFT</span>
-            <span id="result-timer" class="stat-num-sm tabular">05:00</span>
-          </div>
+          <div id="result-stage-list" class="result-stage-list"></div>
         </div>
 
-        <div id="result-status-note" class="status-banner hidden">Time is up! Check the big screen for final winners.</div>
-        <button id="restart-run-btn" class="primary-btn" type="button">RESTART RUN (0 PTS)</button>
-        <button id="back-lobby-btn" class="ghost-btn" type="button">Back to Lobby</button>
+        <div id="result-status-note" class="status-note hidden">Time is up! Check the big screen for final winners.</div>
+        <button id="restart-run-btn" class="primary-btn" type="button">PLAY AGAIN</button>
+        <button id="back-lobby-btn" class="subtle-btn full-w" type="button">Back to Lobby</button>
       </div>
     </section>
   </div>

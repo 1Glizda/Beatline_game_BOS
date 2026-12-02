@@ -1,9 +1,11 @@
 :root {
-  --bg: #060813;
-  --panel: rgba(14, 19, 40, 0.9);
-  --border: rgba(110, 145, 255, 0.22);
-  --text: #f3f6ff;
-  --muted: #8f9cc4;
+  --bg: #070a12;
+  --panel: #0f1422;
+  --panel-elev: #151c2e;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f4f7ff;
+  --muted: #8b98ba;
   --cyan: #00f5d4;
   --pink: #ff2e93;
   --gold: #ffd166;
@@ -26,9 +28,10 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 20% 0%, #171e46 0%, #060813 65%);
+  background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .hidden {
@@ -161,7 +164,7 @@ body {
 }
 
 .title span {
-  color: var(--pink);
+  color: var(--cyan);
 }
 
 .status-badge,
@@ -247,16 +250,15 @@ body {
 }
 
 .giant-timer {
-  font-size: 64px;
+  font-size: 62px;
   line-height: 1;
   font-weight: 900;
+  letter-spacing: -0.02em;
   color: #ffffff;
-  text-shadow: 0 0 28px rgba(0, 245, 212, 0.25);
 }
 
 .giant-timer.warning {
   color: var(--gold);
-  text-shadow: 0 0 28px rgba(255, 209, 102, 0.35);
 }
 
 .giant-timer.critical {
@@ -321,31 +323,44 @@ body {
 .rankings-table th {
   position: sticky;
   top: 0;
-  background: #0e1328;
+  background: var(--panel);
   text-align: left;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   color: var(--muted);
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-strong);
+  z-index: 2;
 }
 
 .rankings-table td {
-  padding: 11px 12px;
+  padding: 13px 14px;
   font-size: 18px;
   font-weight: 700;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .rankings-table tbody tr:nth-child(even) {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.015);
 }
 
-.col-rank { width: 88px; }
-.col-score { width: 170px; text-align: right; }
-.col-stage { width: 250px; }
-.col-combo { width: 120px; text-align: right; }
+.rankings-table tbody tr.podium-1 {
+  background: rgba(255, 209, 102, 0.07);
+}
+
+.rankings-table tbody tr.podium-2 {
+  background: rgba(212, 222, 239, 0.045);
+}
+
+.rankings-table tbody tr.podium-3 {
+  background: rgba(224, 159, 103, 0.045);
+}
+
+.col-rank { width: 84px; }
+.col-score { width: 155px; text-align: right; }
+.col-stage { width: 340px; }
+.col-combo { width: 100px; text-align: right; }
 
 .rankings-table td.col-score,
 .rankings-table td.col-combo {
@@ -409,6 +424,82 @@ body {
 
 .score-main {
   font-size: 21px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.stage-scores-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.stage-score-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  line-height: 1.15;
+}
+
+.stage-score-pill .ss-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.stage-score-pill .ss-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(139, 152, 186, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-score-pill.has-score {
+  background: rgba(0, 245, 212, 0.09);
+  border-color: rgba(0, 245, 212, 0.28);
+}
+
+.stage-score-pill.has-score .ss-lbl {
+  color: var(--cyan);
+}
+
+.stage-score-pill.has-score .ss-val {
+  color: #ffffff;
+}
+
+.stage-score-pill.live-now {
+  border-color: var(--gold);
+  background: rgba(255, 209, 102, 0.14);
+}
+
+.stage-score-pill.live-now .ss-lbl {
+  color: var(--gold);
+}
+
+.projector-shell.tournament-finished .board-panel {
+  border-color: rgba(255, 209, 102, 0.48);
+}
+
+.projector-shell.tournament-finished #board-title {
+  color: var(--gold);
+}
+
+.projector-shell.tournament-finished .stage-score-pill.has-score {
+  background: rgba(255, 209, 102, 0.12);
+  border-color: rgba(255, 209, 102, 0.42);
+}
+
+.projector-shell.tournament-finished .stage-score-pill.has-score .ss-lbl {
+  color: var(--gold);
+}
+
+.projector-shell.tournament-finished .stage-score-pill.has-score .ss-val {
+  font-size: 14px;
   font-weight: 900;
   color: #ffffff;
 }

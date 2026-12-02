@@ -14,7 +14,7 @@
     <span id="hype-sub" class="hype-sub"></span>
   </div>
   <div id="announce-banner" class="announce-banner hidden" aria-live="polite"></div>
-  <div class="projector-shell">
+  <div id="projector-shell" class="projector-shell">
     <!-- Top Header + Giant Countdown -->
     <header class="top-bar">
       <div class="brand-block">
@@ -49,8 +49,8 @@
     <main class="main-grid">
       <section class="board-panel">
         <div class="panel-head">
-          <h2>LIVE RANKINGS</h2>
-          <span class="panel-sub">Highest Run Score Retained · Sudden-Death Rules</span>
+          <h2 id="board-title">LIVE RANKINGS</h2>
+          <span id="board-sub" class="panel-sub">Total = Best S1 + S2 + S3 + S4 · 3 Lives</span>
         </div>
 
         <div class="table-wrap">
@@ -59,8 +59,8 @@
               <tr>
                 <th class="col-rank">RANK</th>
                 <th class="col-name">PLAYER</th>
-                <th class="col-score">HIGHEST SCORE</th>
-                <th class="col-stage">CURRENT STAGE</th>
+                <th class="col-score">TOTAL SCORE</th>
+                <th class="col-stage">STAGE SCORES (S1–S4)</th>
                 <th class="col-combo">COMBO</th>
               </tr>
             </thead>

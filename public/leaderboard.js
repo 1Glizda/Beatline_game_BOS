@@ -15,6 +15,9 @@
   const hypeMain = document.getElementById('hype-main');
   const hypeSub = document.getElementById('hype-sub');
   const announceBanner = document.getElementById('announce-banner');
+  const projectorShell = document.getElementById('projector-shell');
+  const boardTitle = document.getElementById('board-title');
+  const boardSub = document.getElementById('board-sub');
   const brandTitle = document.getElementById('brand-title');
   const leaderboardSidebar = document.getElementById('leaderboard-sidebar');
   const teamsCard = document.getElementById('teams-card');
@@ -283,16 +286,28 @@
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
+  let lastClockText = '';
+  let lastClockClass = '';
+
   function updateClockDisplay() {
     const rem = getLiveRemainingMs();
-    giantTimer.textContent = formatClock(rem);
-    giantTimer.classList.remove('warning', 'critical');
+    const text = formatClock(rem);
+    if (text !== lastClockText) {
+      lastClockText = text;
+      giantTimer.textContent = text;
+    }
+    let nextClass = '';
     if (localGameState.timerStatus === 'running' || localGameState.timerStatus === 'paused') {
       if (rem > 0 && rem <= 15000) {
-        giantTimer.classList.add('critical');
+        nextClass = 'critical';
       } else if (rem > 15000 && rem <= 60000) {
-        giantTimer.classList.add('warning');
+        nextClass = 'warning';
       }
+    }
+    if (nextClass !== lastClockClass) {
+      lastClockClass = nextClass;
+      giantTimer.classList.remove('warning', 'critical');
+      if (nextClass) giantTimer.classList.add(nextClass);
     }
   }
 
@@ -308,6 +323,19 @@
     const st = localGameState.timerStatus;
     statusBadge.className = `status-badge ${st}`;
     statusBadge.textContent = st.toUpperCase();
+
+    const isFinished = st === 'finished';
+    if (projectorShell) {
+      projectorShell.classList.toggle('tournament-finished', isFinished);
+    }
+    if (boardTitle) {
+      boardTitle.textContent = isFinished ? '🏆 FINAL TOURNAMENT RESULTS' : 'LIVE RANKINGS';
+    }
+    if (boardSub) {
+      boardSub.textContent = isFinished
+        ? 'Per-Stage Breakdown · Total = Best S1 + S2 + S3 + S4'
+        : 'Total = Best S1 + S2 + S3 + S4 · 3 Lives';
+    }
 
     barajBadge.classList.toggle('hidden', !localGameState.tieBreakerMode);
 
@@ -354,6 +382,9 @@
     for (let i = 0; i < limit; i += 1) {
       const p = rankings[i];
       const tr = document.createElement('tr');
+      if (p.rank <= 3) {
+        tr.className = `podium-${p.rank}`;
+      }
 
       // Rank cell
       const tdRank = document.createElement('td');
@@ -387,14 +418,28 @@
       tdScore.className = 'col-score score-main';
       tdScore.textContent = p.bestScore.toLocaleString();
 
-      // Current Stage cell
+      // Per-Stage Best Scores cell (S1..S4)
       const tdStage = document.createElement('td');
       tdStage.className = 'col-stage';
-      const stageToShow = p.status === 'playing' ? p.currentStage : (p.bestStage || p.currentStage || 1);
-      const stageTag = document.createElement('span');
-      stageTag.className = `stage-tag${stageToShow === 4 ? ' s4' : ''}`;
-      stageTag.textContent = STAGE_NAMES[stageToShow] || `S${stageToShow}`;
-      tdStage.appendChild(stageTag);
+      const stageRow = document.createElement('div');
+      stageRow.className = 'stage-scores-row';
+      const sMap = p.stageBestScores || {};
+      for (let s = 1; s <= 4; s += 1) {
+        const val = Number(sMap[s] || 0);
+        const isLiveStage = p.status === 'playing' && p.currentStage === s;
+        const pill = document.createElement('div');
+        pill.className = `stage-score-pill${val > 0 ? ' has-score' : ''}${isLiveStage ? ' live-now' : ''}`;
+        const lbl = document.createElement('span');
+        lbl.className = 'ss-lbl';
+        lbl.textContent = `S${s}`;
+        const num = document.createElement('span');
+        num.className = 'ss-val';
+        num.textContent = val > 0 ? val.toLocaleString() : '—';
+        pill.appendChild(lbl);
+        pill.appendChild(num);
+        stageRow.appendChild(pill);
+      }
+      tdStage.appendChild(stageRow);
 
       // Combo cell
       const tdCombo = document.createElement('td');

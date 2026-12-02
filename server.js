@@ -955,6 +955,46 @@ function clampStage(val) {
   return n;
 }
 
+function getFirstEnabledStandardStage() {
+  for (const s of [1, 2, 3]) {
+    const cfg = gameConfig.songs && gameConfig.songs[String(s)];
+    if (!cfg || cfg.enabled !== false) return s;
+  }
+  return 1;
+}
+
+function createEmptyStageScores() {
+  return { 1: 0, 2: 0, 3: 0, 4: 0 };
+}
+
+function createInitialUnlockedStages() {
+  const first = getFirstEnabledStandardStage();
+  return gameState.tieBreakerMode ? [4] : [first];
+}
+
+function sumStageScores(stageBestScores) {
+  if (!stageBestScores || typeof stageBestScores !== 'object') return 0;
+  return (stageBestScores[1] || 0) + (stageBestScores[2] || 0) + (stageBestScores[3] || 0) + (stageBestScores[4] || 0);
+}
+
+function ensurePlayerStageState(player) {
+  if (!player.stageBestScores || typeof player.stageBestScores !== 'object') {
+    player.stageBestScores = createEmptyStageScores();
+  }
+  if (!Array.isArray(player.unlockedStages) || player.unlockedStages.length === 0) {
+    player.unlockedStages = createInitialUnlockedStages();
+  }
+}
+
+function unlockPlayerStage(player, stage) {
+  ensurePlayerStageState(player);
+  const stg = clampStage(stage);
+  if (!player.unlockedStages.includes(stg)) {
+    player.unlockedStages.push(stg);
+    player.unlockedStages.sort((a, b) => a - b);
+  }
+}
+
 function getRemainingMs() {
   if (gameState.timerStatus === 'running' && gameState.endTimestamp !== null) {
     return Math.max(0, gameState.endTimestamp - Date.now());
@@ -1040,12 +1080,15 @@ function buildLeaderboardPayload() {
       if (p.connected && p.status === 'playing') rec.activeCount += 1;
     }
 
+    ensurePlayerStageState(p);
     return {
       rank: idx + 1,
       id: p.id,
       nickname: p.nickname,
       team: p.team || '',
       bestScore: p.bestScore,
+      stageBestScores: { ...p.stageBestScores },
+      unlockedStages: [...p.unlockedStages],
       bestStage: p.bestStage,
       bestCombo: p.bestCombo,
       currentScore: p.currentScore,
@@ -1183,10 +1226,12 @@ function executeHostCommand(cmd) {
         players.delete(id);
       } else {
         p.bestScore = 0;
-        p.bestStage = gameState.tieBreakerMode ? 4 : 1;
+        p.stageBestScores = createEmptyStageScores();
+        p.unlockedStages = createInitialUnlockedStages();
+        p.bestStage = gameState.tieBreakerMode ? 4 : getFirstEnabledStandardStage();
         p.bestCombo = 0;
         p.currentScore = 0;
-        p.currentStage = gameState.tieBreakerMode ? 4 : 1;
+        p.currentStage = gameState.tieBreakerMode ? 4 : getFirstEnabledStandardStage();
         p.currentCombo = 0;
         p.status = 'ready';
         p.runs = 0;
@@ -1338,7 +1383,9 @@ function scoreHitBatch(player, events, now) {
       run.hitIndices.add(noteIndex);
       run.combo += 1;
       const mult = getComboMultiplier(run.combo);
-      run.score += pts * mult;
+      const awarded = pts * mult;
+      run.score += awarded;
+      run.stageScore += awarded;
       if (run.combo > run.maxCombo) run.maxCombo = run.combo;
       run.totalHits += 1;
       if (run.combo >= 50 && run.combo % 50 === 0) {
@@ -1366,22 +1413,29 @@ function scoreHitBatch(player, events, now) {
 
       run.holdCompleted.add(noteIndex);
       run.score += tickPts + bonus;
+      run.stageScore += tickPts + bonus;
       mutated = true;
     }
   }
 
   if (mutated) {
     applyRunScoreCeiling(run, now);
-    player.currentScore = run.score;
+    if (run.stageScore > run.score) run.stageScore = run.score;
+    ensurePlayerStageState(player);
+    player.currentScore = run.stageScore;
     player.currentCombo = run.combo;
     player.currentStage = run.stage;
     player.status = 'playing';
     player.connected = true;
     player.lastSeen = now;
 
+    if (run.stageScore > (player.stageBestScores[run.stage] || 0)) {
+      player.stageBestScores[run.stage] = run.stageScore;
+    }
+    const newTotalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores));
     let improvedBest = false;
-    if (run.score > player.bestScore) {
-      player.bestScore = run.score;
+    if (newTotalBest > player.bestScore) {
+      player.bestScore = newTotalBest;
       improvedBest = true;
     }
     if (run.maxCombo > player.bestCombo) player.bestCombo = run.maxCombo;
@@ -1436,20 +1490,24 @@ wss.on('connection', (ws, req) => {
 
         let player = players.get(playerId);
         if (player) {
+          ensurePlayerStageState(player);
           player.nickname = nickname;
           player.team = team;
           player.connected = true;
           player.lastSeen = now;
         } else {
+          const initialStage = gameState.tieBreakerMode ? 4 : getFirstEnabledStandardStage();
           player = {
             id: playerId,
             nickname,
             team,
             bestScore: 0,
-            bestStage: gameState.tieBreakerMode ? 4 : 1,
+            stageBestScores: createEmptyStageScores(),
+            unlockedStages: createInitialUnlockedStages(),
+            bestStage: initialStage,
             bestCombo: 0,
             currentScore: 0,
-            currentStage: gameState.tieBreakerMode ? 4 : 1,
+            currentStage: initialStage,
             currentCombo: 0,
             status: 'ready',
             runs: 0,
@@ -1470,6 +1528,8 @@ wss.on('connection', (ws, req) => {
             nickname: player.nickname,
             team: player.team || '',
             bestScore: player.bestScore,
+            stageBestScores: { ...player.stageBestScores },
+            unlockedStages: [...player.unlockedStages],
             bestStage: player.bestStage,
             bestCombo: player.bestCombo,
             runs: player.runs
@@ -1493,10 +1553,24 @@ wss.on('connection', (ws, req) => {
           return;
         }
 
+        ensurePlayerStageState(player);
         const requestedStage = clampStage(msg.stage);
-        const stage = (gameState.tieBreakerMode && !(gameConfig.rules && gameConfig.rules.freePlayMode))
-          ? 4
-          : requestedStage;
+        const isFreePlay = Boolean(gameConfig.rules && gameConfig.rules.freePlayMode);
+        let stage;
+        if (gameState.tieBreakerMode && !isFreePlay) {
+          stage = 4;
+          unlockPlayerStage(player, 4);
+        } else if (isFreePlay) {
+          stage = requestedStage;
+          unlockPlayerStage(player, stage);
+        } else {
+          // Tournament timed play: allow any already-unlocked stage; otherwise clamp to highest unlocked stage
+          if (player.unlockedStages.includes(requestedStage)) {
+            stage = requestedStage;
+          } else {
+            stage = player.unlockedStages[player.unlockedStages.length - 1] || getFirstEnabledStandardStage();
+          }
+        }
         const beatmap = getStageBeatmap(stage);
         if (!beatmap || !Array.isArray(beatmap.notes)) return;
 
@@ -1509,6 +1583,7 @@ wss.on('connection', (ws, req) => {
           hitIndices: new Set(),
           holdCompleted: new Set(),
           score: 0,
+          stageScore: 0,
           combo: 0,
           maxCombo: 0,
           totalHits: 0
@@ -1529,9 +1604,22 @@ wss.on('connection', (ws, req) => {
         if (!player || !player.activeRun) return;
         if (!checkWsRateLimit(ws, 'stage_start', 10, 10000, now)) return;
 
+        const prevStage = player.activeRun.stage;
         const nextStage = clampStage(msg.stage);
         const beatmap = getStageBeatmap(nextStage);
         if (!beatmap || !Array.isArray(beatmap.notes)) return;
+
+        ensurePlayerStageState(player);
+        // Persist previous stage best before advancing & unlock the newly reached stage
+        if (player.activeRun.stageScore > (player.stageBestScores[prevStage] || 0)) {
+          player.stageBestScores[prevStage] = player.activeRun.stageScore;
+        }
+        unlockPlayerStage(player, nextStage);
+        const recomputedTotal = sumStageScores(player.stageBestScores);
+        if (recomputedTotal > player.bestScore) {
+          player.bestScore = recomputedTotal;
+          checkAndBroadcastNewLeader();
+        }
 
         const speed = clampNum(msg.speedMultiplier, 1.0, 1.4, player.activeRun.speedMultiplier);
         player.activeRun.stage = nextStage;
@@ -1540,6 +1628,9 @@ wss.on('connection', (ws, req) => {
         player.activeRun.notes = beatmap.notes;
         player.activeRun.hitIndices = new Set();
         player.activeRun.holdCompleted = new Set();
+        if (nextStage !== prevStage) {
+          player.activeRun.stageScore = 0;
+        }
 
         player.currentStage = nextStage;
         if (nextStage > player.bestStage) player.bestStage = nextStage;
@@ -1585,14 +1676,22 @@ wss.on('connection', (ws, req) => {
         }
 
         // Authoritative score comes strictly from server-tracked activeRun (NEVER msg.score!)
+        ensurePlayerStageState(player);
         const run = player.activeRun;
         const finalScore = run ? run.score : 0;
+        const finalStageScore = run ? run.stageScore : 0;
         const finalMaxCombo = run ? run.maxCombo : 0;
         const finalStage = run ? run.stage : player.currentStage;
         const reason = typeof msg.reason === 'string' ? msg.reason : 'failed';
 
-        if (finalScore > player.bestScore) {
-          player.bestScore = finalScore;
+        // Save score at point of death/completion for this stage without ever downgrading other stages
+        if (run && finalStageScore > (player.stageBestScores[finalStage] || 0)) {
+          player.stageBestScores[finalStage] = finalStageScore;
+        }
+        const totalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores));
+        if (totalBest > player.bestScore) {
+          player.bestScore = totalBest;
+          checkAndBroadcastNewLeader();
         }
         if (finalMaxCombo > player.bestCombo) {
           player.bestCombo = finalMaxCombo;
@@ -1618,7 +1717,11 @@ wss.on('connection', (ws, req) => {
         safeSend(ws, JSON.stringify({
           type: 'run_ack',
           runScore: finalScore,
+          stageScore: finalStageScore,
+          stage: finalStage,
           bestScore: player.bestScore,
+          stageBestScores: { ...player.stageBestScores },
+          unlockedStages: [...player.unlockedStages],
           bestCombo: player.bestCombo,
           bestStage: player.bestStage,
           runs: player.runs,
@@ -1728,6 +1831,7 @@ const timerInterval = setInterval(() => {
       gameState.remainingMs = 0;
       gameState.endTimestamp = null;
       broadcastGameState();
+      broadcastLeaderboardNow();
       return;
     }
 
