@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatLine Control Tower</title>
+  <link rel="stylesheet" href="/control.css">
+</head>
+<body>
+  <!-- Mode Picker Modal (shown on native app launch to choose LAN vs Internet) -->
+  <div id="mode-gate" class="auth-gate hidden">
+    <div class="mode-card">
+      <div class="badge-pill">SERVER ONLINE</div>
+      <h2>How do you want to host?</h2>
+      <p>You can switch between Local Wi-Fi and Public Internet anytime from the top bar.</p>
+      <div class="mode-grid">
+        <button id="btn-choose-lan" class="mode-option" type="button">
+          <div class="mode-icon">📡</div>
+          <div class="mode-title">Local Wi-Fi (LAN)</div>
+          <div class="mode-desc">100% offline on your router. Lowest latency for 150+ phones.</div>
+        </button>
+        <button id="btn-choose-web" class="mode-option web" type="button">
+          <div class="mode-icon">🌐</div>
+          <div class="mode-title">Public Internet (Web)</div>
+          <div class="mode-desc">Instant HTTPS + WSS link via Cloudflare Tunnel for 4G/5G players.</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Gate (only shown if opened in browser without native token) -->
+  <div id="auth-gate" class="auth-gate hidden">
+    <form id="auth-form" class="auth-card">
+      <div class="badge-pill">CONTROL TOWER</div>
+      <h2>Host Authentication</h2>
+      <p>Enter the Host PIN to unlock live game controls and configuration.</p>
+      <input id="auth-pin-input" type="password" inputmode="numeric" placeholder="Host PIN (default 1234)" required>
+      <div id="auth-err" class="err-msg hidden">Invalid PIN. Try again.</div>
+      <button class="btn primary full" type="submit">Unlock Control Tower</button>
+    </form>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden">Saved &amp; synced to all clients!</div>
+
+  <div class="tower-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="nav-rail">
+      <div class="rail-brand">
+        <div class="rail-dot"></div>
+        <div>
+          <div class="rail-title">Control Tower</div>
+          <div id="rail-lan" class="rail-sub">Connecting…</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="deck" type="button">🎛️ Live Deck</button>
+        <button class="nav-btn" data-tab="rules" type="button">⚙️ Rules &amp; Scoring</button>
+        <button class="nav-btn" data-tab="songs" type="button">🎵 Songs &amp; Speed</button>
+        <button class="nav-btn" data-tab="logs" type="button">📟 Server Logs</button>
+        <a id="nav-editor-link" class="nav-btn nav-link" href="/editor" target="_blank">🎹 Beatmap Editor ↗</a>
+      </nav>
+
+      <div class="rail-qr-box">
+        <div class="qr-mini-frame">
+          <canvas id="tower-qr" width="150" height="150"></canvas>
+        </div>
+        <div id="tower-join-url" class="rail-url">http://localhost:3000</div>
+        <button id="btn-copy-url" class="btn subtle full" type="button">Copy Join URL</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- TAB 1: LIVE DECK -->
+      <section id="tab-deck" class="tab-panel active">
+        <div class="deck-top-grid">
+          <div class="panel clock-panel">
+            <div class="panel-header">
+              <span>SESSION TIMER</span>
+              <div class="pill-group">
+                <span id="deck-status-pill" class="pill idle">IDLE</span>
+                <span id="deck-baraj-pill" class="pill baraj hidden">BARAJ</span>
+              </div>
+            </div>
+            <div id="deck-clock" class="clock-readout tabular">05:00</div>
+            <div class="btn-row">
+              <button id="btn-start-pause" class="btn primary" type="button">▶ Start Timer</button>
+              <button id="btn-reset-timer" class="btn" type="button">↺ Reset</button>
+              <button id="btn-add-30" class="btn" type="button">+30s</button>
+              <button id="btn-sub-30" class="btn" type="button">-30s</button>
+            </div>
+            <div class="btn-row mt-8">
+              <button id="btn-baraj" class="btn baraj-btn" type="button">⚡ Baraj (Megalovania): OFF</button>
+              <button id="btn-wipe" class="btn danger" type="button">🗑 Reset Leaderboard</button>
+              <button id="btn-wipe-confirm" class="btn danger-solid hidden" type="button">Confirm Wipe?</button>
+              <button id="btn-wipe-cancel" class="btn hidden" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <div class="panel telemetry-panel">
+            <div class="panel-header"><span>LIVE TELEMETRY</span></div>
+            <div class="kpi-grid">
+              <div class="kpi"><span class="kpi-lbl">CONNECTED</span><strong id="kpi-connected" class="tabular">0</strong></div>
+              <div class="kpi"><span class="kpi-lbl">PLAYING NOW</span><strong id="kpi-active" class="cyan tabular">0</strong></div>
+              <div class="kpi"><span class="kpi-lbl">TOTAL PLAYERS</span><strong id="kpi-total" class="tabular">0</strong></div>
+              <div class="kpi"><span class="kpi-lbl">TOTAL RUNS</span><strong id="kpi-runs" class="gold tabular">0</strong></div>
+            </div>
+
+            <div class="announce-box">
+              <div class="panel-header"><span>BROADCAST ANNOUNCEMENT</span></div>
+              <form id="announce-form" class="announce-row">
+                <input id="announce-input" type="text" maxlength="120" placeholder="Send live banner to all phones &amp; projector…">
+                <button class="btn primary" type="submit">Broadcast</button>
+              </form>
+              <div class="quick-chips">
+                <button class="chip" data-msg="GRAB YOUR PHONES — STARTING SOON!" type="button">Starting Soon</button>
+                <button class="chip" data-msg="1 MINUTE REMAINING — FINAL PUSH!" type="button">1 Min Left</button>
+                <button class="chip" data-msg="FINAL 15 SECONDS!" type="button">15 Secs Left</button>
+                <button class="chip" data-msg="TIE-BREAKER BARAJ: MEGALOVANIA!" type="button">Baraj Hype</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel roster-panel">
+          <div class="panel-header">
+            <span>LIVE LEADERBOARD &amp; MODERATION</span>
+            <span class="muted">Click Kick to remove a player from the session</span>
+          </div>
+          <div class="table-scroll">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Status</th>
+                  <th class="num">Best Score</th>
+                  <th>Stage</th>
+                  <th class="num">Combo</th>
+                  <th class="num">Runs</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="roster-body">
+                <tr><td colspan="8" class="empty-cell">No players connected yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RULES & SCORING -->
+      <section id="tab-rules" class="tab-panel">
+        <form id="config-form" class="editor-layout">
+          <div class="editor-head">
+            <div>
+              <h2>Live Gameplay &amp; Scoring Editor</h2>
+              <p class="muted">Changes save to <code>game-config.json</code> and push immediately to all connected phones &amp; the projector.</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-reset-defaults" class="btn danger" type="button">Reset Defaults</button>
+              <button class="btn primary" type="submit">Apply Live to All Phones</button>
+            </div>
+          </div>
+
+          <div class="cards-2col">
+            <div class="panel">
+              <div class="panel-header"><span>EVENT &amp; SESSION</span></div>
+              <div class="field">
+                <label for="cfg-eventTitle">Event Title (shown on Projector)</label>
+                <input id="cfg-eventTitle" type="text" maxlength="36">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="cfg-hostPin">Host PIN (for /leaderboard)</label>
+                  <input id="cfg-hostPin" type="text" maxlength="12">
+                </div>
+                <div class="field">
+                  <label for="cfg-trialDurationSec">Trial Duration (seconds)</label>
+                  <input id="cfg-trialDurationSec" type="number" min="30" max="3600" step="10">
+                </div>
+              </div>
+              <div class="quick-chips">
+                <button class="chip dur-preset" data-sec="180" type="button">3:00</button>
+                <button class="chip dur-preset" data-sec="300" type="button">5:00 (Default)</button>
+                <button class="chip dur-preset" data-sec="420" type="button">7:00</button>
+                <button class="chip dur-preset" data-sec="600" type="button">10:00</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span>DIFFICULTY &amp; SUDDEN-DEATH RULES</span></div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-globalSpeedScale">Global Tile Speed</label>
+                  <strong id="val-globalSpeedScale" class="cyan tabular">1.00x</strong>
+                </div>
+                <input id="cfg-globalSpeedScale" type="range" min="0.70" max="1.40" step="0.05">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-overdriveStep">Overdrive Speed Step (after All Clear)</label>
+                  <strong id="val-overdriveStep" class="cyan tabular">+10%</strong>
+                </div>
+                <input id="cfg-overdriveStep" type="range" min="0" max="0.25" step="0.05">
+              </div>
+              <div class="toggle-list">
+                <label class="toggle-item"><input id="cfg-freePlayMode" type="checkbox"> <span><strong>∞ Free Play Mode (No Time Limit + Song Picker)</strong></span></label>
+                <label class="toggle-item"><input id="cfg-suddenDeathMiss" type="checkbox"> <span>Sudden-Death on Missed Tile</span></label>
+                <label class="toggle-item"><input id="cfg-suddenDeathEmptyLane" type="checkbox"> <span>Sudden-Death on Empty Lane Tap</span></label>
+                <label class="toggle-item"><input id="cfg-suddenDeathEarlyRelease" type="checkbox"> <span>Sudden-Death on Early Hold Release</span></label>
+                <label class="toggle-item"><input id="cfg-tutorialEnabled" type="checkbox"> <span>Show Tutorial Button (OIIA Cat) in Lobby</span></label>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span>ACCURACY WINDOWS (PIXELS)</span></div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-perfectTolerancePx">PERFECT Zone (±px)</label>
+                  <strong id="val-perfectTolerancePx" class="gold tabular">22 px</strong>
+                </div>
+                <input id="cfg-perfectTolerancePx" type="range" min="10" max="42" step="1">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-aproapeTolerancePx">APROAPE Zone (±px)</label>
+                  <strong id="val-aproapeTolerancePx" class="cyan tabular">55 px</strong>
+                </div>
+                <input id="cfg-aproapeTolerancePx" type="range" min="30" max="90" step="1">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-holdReleaseTolerance">Hold Completion Forgiveness (%)</label>
+                  <strong id="val-holdReleaseTolerance" class="tabular">72%</strong>
+                </div>
+                <input id="cfg-holdReleaseTolerance" type="range" min="0.45" max="0.92" step="0.01">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-tileHeightScale">Tile Size Scale</label>
+                  <strong id="val-tileHeightScale" class="cyan tabular">1.00x</strong>
+                </div>
+                <input id="cfg-tileHeightScale" type="range" min="0.60" max="1.50" step="0.05">
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span>COMBO VFX &amp; EFFECTS</span></div>
+              <label class="toggle-row">
+                <input id="cfg-vfxEnabled" type="checkbox">
+                <span>Enable Combo VFX Popups &amp; SFX</span>
+              </label>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-vfxVolume">Combo VFX Volume</label>
+                  <strong id="val-vfxVolume" class="gold tabular">78%</strong>
+                </div>
+                <input id="cfg-vfxVolume" type="range" min="0.00" max="1.50" step="0.05">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-vfxSizeScale">Popup Size Scale</label>
+                  <strong id="val-vfxSizeScale" class="cyan tabular">1.00x</strong>
+                </div>
+                <input id="cfg-vfxSizeScale" type="range" min="0.60" max="1.60" step="0.05">
+              </div>
+              <div class="field">
+                <label for="cfg-vfxPosition">Popup Position</label>
+                <select id="cfg-vfxPosition">
+                  <option value="center">Upper-Center (In-Your-Face)</option>
+                  <option value="corner">Upper-Right Corner (Subtle)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="toggle-row" style="flex:1">
+                  <input id="cfg-vfxSunshineEnabled" type="checkbox">
+                  <span>🍭 Sunshine</span>
+                </label>
+                <div class="field" style="width:92px">
+                  <label for="cfg-vfxSunshineEvery">Every N</label>
+                  <input id="cfg-vfxSunshineEvery" type="number" min="1" max="100" step="1">
+                </div>
+              </div>
+              <div class="field-row">
+                <label class="toggle-row" style="flex:1">
+                  <input id="cfg-vfxMjEnabled" type="checkbox">
+                  <span>🕺 MJ</span>
+                </label>
+                <div class="field" style="width:92px">
+                  <label for="cfg-vfxMjEvery">Every N</label>
+                  <input id="cfg-vfxMjEvery" type="number" min="1" max="100" step="1">
+                </div>
+              </div>
+              <div class="field-row">
+                <label class="toggle-row" style="flex:1">
+                  <input id="cfg-vfxFashionEnabled" type="checkbox">
+                  <span>💃 Fashion</span>
+                </label>
+                <div class="field" style="width:92px">
+                  <label for="cfg-vfxFashionEvery">Every N</label>
+                  <input id="cfg-vfxFashionEvery" type="number" min="1" max="100" step="1">
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><span>SCORING POINTS</span></div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="cfg-perfectPoints">PERFECT pts</label>
+                  <input id="cfg-perfectPoints" type="number" min="50" max="1000" step="10">
+                </div>
+                <div class="field">
+                  <label for="cfg-aproapePoints">APROAPE pts</label>
+                  <input id="cfg-aproapePoints" type="number" min="25" max="800" step="10">
+                </div>
+                <div class="field">
+                  <label for="cfg-mehPoints">MEH pts</label>
+                  <input id="cfg-mehPoints" type="number" min="10" max="500" step="10">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="cfg-holdTickPoints">Hold Tick (+pts / 0.12s)</label>
+                  <input id="cfg-holdTickPoints" type="number" min="0" max="200" step="5">
+                </div>
+                <div class="field">
+                  <label for="cfg-holdCompleteBonus">Hold Finish Bonus</label>
+                  <input id="cfg-holdCompleteBonus" type="number" min="0" max="500" step="10">
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 3: SONGS & SPEEDS -->
+      <section id="tab-songs" class="tab-panel">
+        <div class="editor-head">
+          <div>
+            <h2>Songs, Per-Stage Speed &amp; Assets</h2>
+            <p class="muted">Lower Approach Time = faster falling tiles. Disable any song to skip it during the trial.</p>
+          </div>
+          <button id="btn-save-songs" class="btn primary" type="button">Save Song Settings Live</button>
+        </div>
+
+        <div id="songs-grid" class="cards-2col"></div>
+
+        <div class="panel mt-14">
+          <div class="panel-header"><span>DETECTED OFFLINE ASSETS (/public/assets)</span></div>
+          <div id="assets-summary" class="assets-summary">Loading assets…</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SERVER LOGS -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="editor-head">
+          <div>
+            <h2>Live Node Server Console</h2>
+            <p class="muted">Real-time stdout &amp; stderr from <code>node server.js</code>.</p>
+          </div>
+          <button id="btn-clear-logs" class="btn" type="button">Clear Console</button>
+        </div>
+        <pre id="console-output" class="console-output">[Control Tower] Ready. Waiting for server logs…</pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="/vendor/qrcode.min.js"></script>
+  <script src="/control.js"></script>
+</body>
+</html>

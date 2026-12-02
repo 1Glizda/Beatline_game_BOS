@@ -1,0 +1,53 @@
+{
+  "id": "song0_tutorial",
+  "stage": 0,
+  "title": "OIIA Cat (Tutorial)",
+  "artist": "Tutorial",
+  "difficulty": "Tutorial",
+  "bpm": 145,
+  "duration": 12.469,
+  "approachTime": 1.15,
+  "minDeltaT": 0.395,
+  "synthVoice": "chiptune_square",
+  "audioKey": "song0_tutorial",
+  "leadIn": 1.509,
+  "notes": [
+    { "time": 1.509, "lane": 0, "midi": 64, "dur": 0.22 },
+    { "time": 1.94, "lane": 1, "midi": 67, "dur": 0.22 },
+    { "time": 2.36, "lane": 2, "midi": 69, "dur": 0.22 },
+    { "time": 2.78, "lane": 3, "midi": 72, "dur": 0.24 },
+
+    { "time": 4.354, "lane": 2, "midi": 69, "dur": 0.22 },
+    { "time": 4.818, "lane": 1, "midi": 67, "dur": 0.22 },
+    { "time": 5.213, "lane": 0, "midi": 64, "dur": 0.22 },
+    { "time": 5.65, "lane": 2, "midi": 72, "dur": 0.65, "hold": 0.65 },
+
+    { "time": 7.686, "lane": 0, "midi": 64, "dur": 0.22 },
+    { "time": 8.15, "lane": 2, "midi": 69, "dur": 0.22 },
+    { "time": 8.557, "lane": 1, "midi": 67, "dur": 0.22 },
+    { "time": 8.96, "lane": 3, "midi": 74, "dur": 0.62, "hold": 0.62 },
+
+    { "time": 10.008, "lane": 1, "midi": 67, "dur": 0.20 },
+    { "time": 10.42, "lane": 2, "midi": 69, "dur": 0.20 },
+    { "time": 10.83, "lane": 0, "midi": 64, "dur": 0.20 },
+    { "time": 11.24, "lane": 3, "midi": 76, "dur": 0.25 }
+  ],
+  "backing": [
+    { "time": 1.509, "type": "kick" },
+    { "time": 1.94, "type": "snare" },
+    { "time": 2.36, "type": "kick" },
+    { "time": 2.78, "type": "snare" },
+    { "time": 4.354, "type": "kick" },
+    { "time": 4.818, "type": "snare" },
+    { "time": 5.213, "type": "kick" },
+    { "time": 5.65, "type": "snare" },
+    { "time": 7.686, "type": "kick" },
+    { "time": 8.15, "type": "snare" },
+    { "time": 8.557, "type": "kick" },
+    { "time": 8.96, "type": "snare" },
+    { "time": 10.008, "type": "kick" },
+    { "time": 10.42, "type": "snare" },
+    { "time": 10.83, "type": "kick" },
+    { "time": 11.24, "type": "snare" }
+  ]
+}

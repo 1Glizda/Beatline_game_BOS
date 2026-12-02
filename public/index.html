@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>BeatLine Party — Play</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Compact Top Gameplay HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-cell hud-timer-wrap">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value tabular">05:00</span>
+        </div>
+        <div class="hud-cell hud-song-wrap">
+          <span id="hud-stage-badge" class="stage-badge">S1</span>
+          <span id="hud-song-title" class="hud-song">Children</span>
+        </div>
+        <div class="hud-cell hud-score-wrap">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value tabular">0</span>
+        </div>
+        <div class="hud-cell hud-combo-wrap">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value combo-val tabular">0x</span>
+        </div>
+        <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit Tutorial">✕</button>
+        <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+      </div>
+      <div class="hud-progress-track">
+        <div id="hud-progress-fill" class="hud-progress-fill"></div>
+      </div>
+      <div id="hud-lives" class="hud-lives" aria-label="Lives remaining">
+        <span class="life-heart" data-life="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+        <span class="life-heart" data-life="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+        <span class="life-heart" data-life="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+      </div>
+    </header>
+
+    <!-- Non-blocking Damage Vignette Flash -->
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+    <!-- Non-blocking Tutorial Coach Tip -->
+    <div id="tutorial-tip" class="tutorial-tip hidden" aria-hidden="true">TAP when the gold stripe hits the Beat Line!</div>
+
+    <!-- Non-blocking Host Announcement Banner -->
+    <div id="announce-banner" class="announce-banner hidden" aria-live="polite"></div>
+
+    <!-- 4-Lane Rhythm Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Non-blocking Milestone / GIF Overlay -->
+    <div id="gif-overlay" class="gif-overlay hidden" aria-hidden="true">
+      <img id="gif-overlay-img" alt="Milestone">
+    </div>
+
+    <!-- Angled Upper-Corner Tutorial Combo Popup (Transparent Animated WebP) -->
+    <div id="tutorial-combo-popup" class="tutorial-combo-popup hidden" aria-hidden="true">
+      <img id="tutorial-combo-img" src="/assets/gifs/tutorial_oiia.webp" alt="OIIA Cat Combo">
+      <div id="tutorial-combo-label" class="tutorial-combo-label">OIIA!</div>
+    </div>
+
+    <!-- Non-intrusive Upper-Corner MJ Combo Popup (Every 10x Combo) -->
+    <div id="mj-combo-popup" class="mj-combo-popup hidden" aria-hidden="true">
+      <img id="mj-combo-img" src="/assets/gifs/combo_mj.webp" alt="Combo VFX">
+      <div id="mj-combo-label" class="mj-combo-label">10x!</div>
+    </div>
+
+    <!-- Stage Transition Banner -->
+    <div id="stage-banner" class="stage-banner hidden" aria-hidden="true">
+      <div id="stage-banner-kicker" class="banner-kicker">STAGE CLEAR!</div>
+      <div id="stage-banner-title" class="banner-title">Next: Billie Jean</div>
+    </div>
+
+    <!-- 1. Join Screen Overlay -->
+    <section id="screen-join" class="overlay-screen">
+      <div class="card">
+        <div class="brand-pill">OFFLINE PARTY RHYTHM</div>
+        <h1 class="hero-title">BeatLine <span>Party</span></h1>
+        <p class="hero-sub">Tap the glowing stripe on the Beat Line. Miss once or tap an empty lane and your run resets!</p>
+
+        <form id="join-form" class="join-form">
+          <label for="nickname-input" class="input-label">Your Nickname</label>
+          <input
+            id="nickname-input"
+            type="text"
+            maxlength="20"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            placeholder="e.g. DJ_Alex"
+            required
+          >
+          <button id="join-btn" class="primary-btn" type="submit">JOIN GAME</button>
+        </form>
+
+        <div class="legend-mini">
+          <span class="tier gold">PERFECT ≤22px · 300</span>
+          <span class="tier cyan">APROAPE ≤55px · 200</span>
+          <span class="tier white">MEH · 100</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Lobby / Ready Overlay -->
+    <section id="screen-lobby" class="overlay-screen hidden">
+      <div class="card">
+        <div class="lobby-header">
+          <div>
+            <div class="muted-label">PLAYER</div>
+            <div id="lobby-nickname" class="player-name">Player</div>
+          </div>
+          <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="muted-label">PERSONAL BEST</span>
+            <span id="lobby-best" class="stat-num tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="muted-label">5:00 CLOCK</span>
+            <span id="lobby-timer" class="stat-num tabular">05:00</span>
+          </div>
+        </div>
+
+        <div id="lobby-mode-pill" class="mode-pill">Standard 3-Song Trial</div>
+        <div id="lobby-status-msg" class="status-banner">Waiting for Host to start the 5-minute clock…</div>
+
+        <!-- Song Picker (shown in Free Play / Unlimited Testing Mode) -->
+        <div id="freeplay-picker" class="freeplay-picker hidden">
+          <div class="muted-label">PICK SONG TO PLAY (FREE PLAY)</div>
+          <div id="freeplay-song-list" class="freeplay-song-list">
+            <button class="song-chip active" data-stage="1" type="button">S1 · Children</button>
+            <button class="song-chip" data-stage="2" type="button">S2 · Billie Jean</button>
+            <button class="song-chip" data-stage="3" type="button">S3 · Avy 2009</button>
+            <button class="song-chip" data-stage="4" type="button">S4 · Megalovania</button>
+            <button class="song-chip" data-stage="0" type="button">TUT · OIIA Cat</button>
+          </div>
+        </div>
+
+        <button id="start-run-btn" class="primary-btn" type="button" disabled>TAP TO START RUN</button>
+        <button id="tutorial-btn" class="secondary-btn" type="button">🎓 PLAY TUTORIAL (OIIA Cat)</button>
+        <a id="editor-link-btn" class="ghost-btn link-btn hidden" href="/editor">🎹 Open Beatmap Editor</a>
+        <button id="change-name-btn" class="ghost-btn" type="button">Change Nickname</button>
+      </div>
+    </section>
+
+    <!-- 3. Fail / Time's Up Overlay -->
+    <section id="screen-result" class="overlay-screen hidden">
+      <div class="card result-card">
+        <div id="result-badge" class="result-badge fail">WIPEOUT!</div>
+        <h2 id="result-reason" class="result-reason">Missed a tile!</h2>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="muted-label">RUN SCORE</span>
+            <span id="result-score" class="stat-num tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="muted-label">PERSONAL BEST</span>
+            <span id="result-best" class="stat-num gold-text tabular">0</span>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="muted-label">STAGE REACHED</span>
+            <span id="result-stage" class="stat-num-sm">S1</span>
+          </div>
+          <div class="stat-box">
+            <span class="muted-label">LIVE RANK</span>
+            <span id="result-rank" class="stat-num-sm tabular">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="muted-label">CLOCK LEFT</span>
+            <span id="result-timer" class="stat-num-sm tabular">05:00</span>
+          </div>
+        </div>
+
+        <div id="result-status-note" class="status-banner hidden">Time is up! Check the big screen for final winners.</div>
+        <button id="restart-run-btn" class="primary-btn" type="button">RESTART RUN (0 PTS)</button>
+        <button id="back-lobby-btn" class="ghost-btn" type="button">Back to Lobby</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/audio.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" width="360" height="120">
+  <defs>
+    <linearGradient id="gclear" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38ef7d"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+    <style>
+      @keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      .wrap { transform-origin: 180px 60px; animation: bounce 0.6s ease-in-out infinite; }
+    </style>
+  </defs>
+  <g class="wrap">
+    <rect x="8" y="12" width="344" height="96" rx="22" fill="#07221d" fill-opacity="0.95" stroke="url(#gclear)" stroke-width="4"/>
+    <circle cx="54" cy="60" r="24" fill="#38ef7d" fill-opacity="0.2" stroke="#38ef7d" stroke-width="3"/>
+    <polyline points="42,60 51,70 68,50" fill="none" stroke="#38ef7d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="204" y="55" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="27" fill="#38ef7d" letter-spacing="1.5">STAGE CLEAR!</text>
+    <text x="204" y="82" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="15" fill="#d9fff4" letter-spacing="2">KEEP YOUR COMBO GOING</text>
+  </g>
+</svg>

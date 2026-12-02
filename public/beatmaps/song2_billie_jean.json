@@ -1,0 +1,587 @@
+{
+  "id": "song2_billie_jean",
+  "stage": 2,
+  "title": "Billie Jean",
+  "artist": "Michael Jackson",
+  "difficulty": "Medium",
+  "bpm": 116.77,
+  "duration": 30.264,
+  "approachTime": 0.84,
+  "minDeltaT": 0.133,
+  "synthVoice": "funk_synth",
+  "audioKey": "song2_billie_jean",
+  "leadIn": 0.72,
+  "notes": [
+    {
+      "time": 0.72,
+      "lane": 2,
+      "midi": 67,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 1.362,
+      "lane": 1,
+      "midi": 64,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 2.775,
+      "lane": 0,
+      "midi": 64,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 3.546,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 5.087,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 5.329,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 5.584,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 5.84,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 6.095,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 6.362,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 6.618,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 6.873,
+      "lane": 0,
+      "midi": 64,
+      "dur": 0.24
+    },
+    {
+      "time": 7.143,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 7.663,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 7.895,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 8.299,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 8.684,
+      "lane": 0,
+      "midi": 64,
+      "dur": 0.24
+    },
+    {
+      "time": 9.427,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 9.706,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 9.961,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 10.228,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 10.472,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 10.739,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 10.983,
+      "lane": 0,
+      "midi": 64,
+      "dur": 0.24
+    },
+    {
+      "time": 11.262,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 11.773,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 12.156,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 12.538,
+      "lane": 3,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 12.795,
+      "lane": 3,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 13.572,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 13.804,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 14.593,
+      "lane": 0,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 14.85,
+      "lane": 3,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 15.604,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 15.848,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 16.649,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 17.034,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.257,
+      "hold": 0.257
+    },
+    {
+      "time": 19.475,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 19.732,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 19.988,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.339,
+      "hold": 0.339
+    },
+    {
+      "time": 20.759,
+      "lane": 2,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 21.016,
+      "lane": 3,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 22.837,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 23.046,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    },
+    {
+      "time": 23.847,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 24.099,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 24.87,
+      "lane": 2,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 25.127,
+      "lane": 1,
+      "midi": 71,
+      "dur": 0.362,
+      "hold": 0.362
+    },
+    {
+      "time": 26.411,
+      "lane": 2,
+      "midi": 67,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 27.439,
+      "lane": 1,
+      "midi": 74,
+      "dur": 0.25,
+      "hold": 0.25
+    },
+    {
+      "time": 28.21,
+      "lane": 0,
+      "midi": 67,
+      "dur": 0.253,
+      "hold": 0.253
+    },
+    {
+      "time": 29.002,
+      "lane": 1,
+      "midi": 67,
+      "dur": 0.24
+    },
+    {
+      "time": 29.234,
+      "lane": 2,
+      "midi": 71,
+      "dur": 0.24
+    },
+    {
+      "time": 29.524,
+      "lane": 3,
+      "midi": 74,
+      "dur": 0.24
+    }
+  ],
+  "backing": [
+    {
+      "time": 0.206,
+      "type": "kick"
+    },
+    {
+      "time": 0.72,
+      "type": "snare"
+    },
+    {
+      "time": 1.234,
+      "type": "kick"
+    },
+    {
+      "time": 1.747,
+      "type": "snare"
+    },
+    {
+      "time": 2.261,
+      "type": "kick"
+    },
+    {
+      "time": 2.775,
+      "type": "snare"
+    },
+    {
+      "time": 3.289,
+      "type": "kick"
+    },
+    {
+      "time": 3.803,
+      "type": "snare"
+    },
+    {
+      "time": 4.317,
+      "type": "kick"
+    },
+    {
+      "time": 4.83,
+      "type": "snare"
+    },
+    {
+      "time": 5.344,
+      "type": "kick"
+    },
+    {
+      "time": 5.858,
+      "type": "snare"
+    },
+    {
+      "time": 6.372,
+      "type": "kick"
+    },
+    {
+      "time": 6.886,
+      "type": "snare"
+    },
+    {
+      "time": 7.4,
+      "type": "kick"
+    },
+    {
+      "time": 7.913,
+      "type": "snare"
+    },
+    {
+      "time": 8.427,
+      "type": "kick"
+    },
+    {
+      "time": 8.941,
+      "type": "snare"
+    },
+    {
+      "time": 9.455,
+      "type": "kick"
+    },
+    {
+      "time": 9.969,
+      "type": "snare"
+    },
+    {
+      "time": 10.483,
+      "type": "kick"
+    },
+    {
+      "time": 10.996,
+      "type": "snare"
+    },
+    {
+      "time": 11.51,
+      "type": "kick"
+    },
+    {
+      "time": 12.024,
+      "type": "snare"
+    },
+    {
+      "time": 12.538,
+      "type": "kick"
+    },
+    {
+      "time": 13.052,
+      "type": "snare"
+    },
+    {
+      "time": 13.566,
+      "type": "kick"
+    },
+    {
+      "time": 14.079,
+      "type": "snare"
+    },
+    {
+      "time": 14.593,
+      "type": "kick"
+    },
+    {
+      "time": 15.107,
+      "type": "snare"
+    },
+    {
+      "time": 15.621,
+      "type": "kick"
+    },
+    {
+      "time": 16.135,
+      "type": "snare"
+    },
+    {
+      "time": 16.649,
+      "type": "kick"
+    },
+    {
+      "time": 17.162,
+      "type": "snare"
+    },
+    {
+      "time": 17.676,
+      "type": "kick"
+    },
+    {
+      "time": 18.19,
+      "type": "snare"
+    },
+    {
+      "time": 18.704,
+      "type": "kick"
+    },
+    {
+      "time": 19.218,
+      "type": "snare"
+    },
+    {
+      "time": 19.732,
+      "type": "kick"
+    },
+    {
+      "time": 20.245,
+      "type": "snare"
+    },
+    {
+      "time": 20.759,
+      "type": "kick"
+    },
+    {
+      "time": 21.273,
+      "type": "snare"
+    },
+    {
+      "time": 21.787,
+      "type": "kick"
+    },
+    {
+      "time": 22.301,
+      "type": "snare"
+    },
+    {
+      "time": 22.815,
+      "type": "kick"
+    },
+    {
+      "time": 23.328,
+      "type": "snare"
+    },
+    {
+      "time": 23.842,
+      "type": "kick"
+    },
+    {
+      "time": 24.356,
+      "type": "snare"
+    },
+    {
+      "time": 24.87,
+      "type": "kick"
+    },
+    {
+      "time": 25.384,
+      "type": "snare"
+    },
+    {
+      "time": 25.898,
+      "type": "kick"
+    },
+    {
+      "time": 26.411,
+      "type": "snare"
+    },
+    {
+      "time": 26.925,
+      "type": "kick"
+    },
+    {
+      "time": 27.439,
+      "type": "snare"
+    },
+    {
+      "time": 27.953,
+      "type": "kick"
+    },
+    {
+      "time": 28.467,
+      "type": "snare"
+    },
+    {
+      "time": 28.981,
+      "type": "kick"
+    },
+    {
+      "time": 29.494,
+      "type": "snare"
+    }
+  ]
+}

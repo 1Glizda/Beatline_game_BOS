@@ -1,0 +1,7 @@
+node_modules
+.DS_Store
+game-config.json
+submissions.json
+macos-app
+BeatLine Control Tower.app
+*.log

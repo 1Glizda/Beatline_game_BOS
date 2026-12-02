@@ -1,0 +1,52 @@
+{
+  "eventTitle": "BeatLine Party",
+  "hostPin": "1234",
+  "trialDurationSec": 300,
+  "scoring": {
+    "perfectTolerancePx": 10,
+    "aproapeTolerancePx": 30,
+    "perfectPoints": 300,
+    "aproapePoints": 205,
+    "mehPoints": 100,
+    "holdTickPoints": 25,
+    "holdCompleteBonus": 150,
+    "holdReleaseTolerance": 0.72
+  },
+  "rules": {
+    "suddenDeathMiss": true,
+    "suddenDeathEmptyLane": true,
+    "suddenDeathEarlyRelease": true,
+    "globalSpeedScale": 1,
+    "tileHeightScale": 1.2,
+    "vfxVolume": 1.2,
+    "overdriveStep": 0.1,
+    "tutorialEnabled": true,
+    "freePlayMode": true
+  },
+  "songs": {
+    "1": {
+      "title": "Children",
+      "artist": "Robert Miles",
+      "approachTime": 1.16,
+      "enabled": true
+    },
+    "2": {
+      "title": "Billie Jean",
+      "artist": "Michael Jackson",
+      "approachTime": 0.84,
+      "enabled": true
+    },
+    "3": {
+      "title": "Instrumentala Criminala 2009",
+      "artist": "Avy",
+      "approachTime": 0.86,
+      "enabled": true
+    },
+    "4": {
+      "title": "Megalovania (Baraj)",
+      "artist": "Toby Fox",
+      "approachTime": 0.72,
+      "enabled": true
+    }
+  }
+}

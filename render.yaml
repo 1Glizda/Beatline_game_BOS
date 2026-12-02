@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: beatline-party
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST_PIN
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: FREE_PLAY_MODE
+        value: "false"
+      - key: EDITOR_PUBLIC_SAVE
+        value: "false"

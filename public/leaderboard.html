@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatLine Party — Live Leaderboard</title>
+  <link rel="stylesheet" href="/leaderboard.css">
+</head>
+<body>
+  <div id="announce-banner" class="announce-banner hidden" aria-live="polite"></div>
+  <div class="projector-shell">
+    <!-- Top Header + Giant Countdown -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <div class="brand-row">
+          <h1 id="brand-title" class="title">BeatLine <span>Party</span></h1>
+          <span id="status-badge" class="status-badge idle">IDLE</span>
+          <span id="baraj-badge" class="baraj-badge hidden">BARAJ MODE</span>
+        </div>
+        <div class="metrics-row">
+          <div class="metric-pill">
+            <span class="metric-label">CONNECTED</span>
+            <span id="stat-connected" class="metric-val tabular">0</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">PLAYING NOW</span>
+            <span id="stat-active" class="metric-val cyan tabular">0</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-label">TOTAL RUNS</span>
+            <span id="stat-runs" class="metric-val tabular">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="clock-block">
+        <span class="clock-label">5-MINUTE TIME TRIAL</span>
+        <div id="giant-timer" class="giant-timer tabular">05:00</div>
+      </div>
+    </header>
+
+    <!-- Main Content: Leaderboard Table + Sidebar -->
+    <main class="main-grid">
+      <section class="board-panel">
+        <div class="panel-head">
+          <h2>LIVE RANKINGS</h2>
+          <span class="panel-sub">Highest Run Score Retained · Sudden-Death Rules</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="rankings-table">
+            <thead>
+              <tr>
+                <th class="col-rank">RANK</th>
+                <th class="col-name">PLAYER</th>
+                <th class="col-score">HIGHEST SCORE</th>
+                <th class="col-stage">CURRENT STAGE</th>
+                <th class="col-combo">COMBO</th>
+              </tr>
+            </thead>
+            <tbody id="rankings-body">
+              <tr class="empty-row">
+                <td colspan="5">Waiting for players to scan the QR code and join…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="qr-card">
+          <div class="qr-title">SCAN TO JOIN</div>
+          <div class="qr-frame">
+            <canvas id="qr-canvas" width="240" height="240"></canvas>
+          </div>
+          <div id="join-url-text" class="join-url">http://localhost:3000</div>
+          <div class="qr-hint">Connect to the party Wi-Fi, then scan or type the URL above.</div>
+        </div>
+
+        <div class="legend-card">
+          <div class="legend-heading">ACCURACY &amp; PROGRESSION</div>
+          <div class="tier-list">
+            <div class="tier-row"><span class="dot gold"></span><span id="leg-perfect-label">PERFECT (≤22px)</span><strong id="leg-perfect-pts" class="tabular">300 pts</strong></div>
+            <div class="tier-row"><span class="dot cyan"></span><span id="leg-aproape-label">APROAPE (≤55px)</span><strong id="leg-aproape-pts" class="tabular">200 pts</strong></div>
+            <div class="tier-row"><span class="dot white"></span><span>MEH (Tile Hit)</span><strong id="leg-meh-pts" class="tabular">100 pts</strong></div>
+          </div>
+          <div id="stages-mini" class="stages-mini">
+            <div><span class="stg">S1</span> Robert Miles — Children</div>
+            <div><span class="stg">S2</span> Michael Jackson — Billie Jean</div>
+            <div><span class="stg">S3</span> Avy — Instrumentala Criminala 2009</div>
+            <div><span class="stg baraj">S4</span> Megalovania (Baraj / Bonus)</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Collapsible Host Control Bar -->
+    <div class="host-dock">
+      <button id="host-toggle-btn" class="host-toggle-btn" type="button">⚙ Host Controls</button>
+
+      <div id="host-panel" class="host-panel hidden">
+        <!-- PIN Auth View -->
+        <form id="host-auth-form" class="host-auth-row">
+          <label for="host-pin-input" class="pin-label">Host PIN:</label>
+          <input id="host-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" required>
+          <button class="ctrl-btn primary" type="submit">Unlock</button>
+          <span id="host-auth-error" class="auth-error hidden">Invalid PIN</span>
+        </form>
+
+        <!-- Unlocked Controls View -->
+        <div id="host-controls-row" class="host-controls-row hidden">
+          <button id="btn-start-pause" class="ctrl-btn primary" type="button">▶ Start Timer</button>
+          <button id="btn-reset-timer" class="ctrl-btn" type="button">↺ Reset 5:00</button>
+          <button id="btn-tiebreaker" class="ctrl-btn baraj" type="button">⚡ Baraj: OFF</button>
+          <button id="btn-reset-board" class="ctrl-btn danger" type="button">🗑 Reset Leaderboard</button>
+          <button id="btn-confirm-reset" class="ctrl-btn danger-confirm hidden" type="button">Confirm Wipe All?</button>
+          <button id="btn-cancel-reset" class="ctrl-btn hidden" type="button">Cancel</button>
+          <button id="btn-fullscreen" class="ctrl-btn" type="button">⛶ Fullscreen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/qrcode.min.js"></script>
+  <script src="/leaderboard.js"></script>
+</body>
+</html>
