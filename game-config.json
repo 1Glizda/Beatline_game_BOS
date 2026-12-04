@@ -1,7 +1,7 @@
 {
   "eventTitle": "BeatLine Party",
   "hostPin": "5534",
-  "trialDurationSec": 600,
+  "trialDurationSec": 1200,
   "scoring": {
     "perfectTolerancePx": 10,
     "aproapeTolerancePx": 30,
@@ -10,7 +10,7 @@
     "mehPoints": 100,
     "holdTickPoints": 25,
     "holdCompleteBonus": 150,
-    "holdReleaseTolerance": 0.72
+    "holdReleaseTolerance": 0.6
   },
   "rules": {
     "suddenDeathMiss": true,
@@ -21,7 +21,7 @@
     "vfxVolume": 1.2,
     "overdriveStep": 0.1,
     "tutorialEnabled": true,
-    "freePlayMode": true
+    "freePlayMode": false
   },
   "vfx": {
     "enabled": true,

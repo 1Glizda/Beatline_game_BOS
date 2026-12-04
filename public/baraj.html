@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeatLine Party — Live Baraj Arena</title>
+  <link rel="stylesheet" href="/baraj.css">
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Dramatic KO / Final-2 / On-Fire Callout Banner -->
+  <div id="ko-banner" class="ko-banner hidden" aria-live="polite">
+    <span id="ko-kicker" class="ko-kicker">ELIMINATED</span>
+    <span id="ko-main" class="ko-main"></span>
+    <span id="ko-sub" class="ko-sub tabular"></span>
+  </div>
+
+  <!-- Synchronized Countdown Overlay -->
+  <div id="sync-countdown" class="sync-countdown hidden" aria-hidden="true">
+    <div id="sync-countdown-num" class="sync-countdown-num">3</div>
+    <div class="sync-countdown-sub">BARAJ SHOWDOWN · MEGALOVANIA</div>
+  </div>
+
+  <!-- Champion Victory Podium Overlay -->
+  <div id="champion-overlay" class="champion-overlay hidden" role="dialog" aria-label="Baraj Champion">
+    <div class="champion-card">
+      <div class="champ-crown">🏆</div>
+      <div class="champ-kicker">BARAJ CHAMPION</div>
+      <div id="champ-name" class="champ-name">Player</div>
+      <div id="champ-meta" class="champ-meta tabular">0 pts · 0x max combo</div>
+      <div id="champ-podium" class="champ-podium"></div>
+      <div class="champ-actions">
+        <button id="btn-champ-dismiss" class="ctrl-btn primary" type="button">Back to Arena</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena-shell">
+    <!-- Slim Broadcast Top Bar -->
+    <header class="arena-bar">
+      <div class="bar-left">
+        <span class="live-pill"><span class="pulse-dot"></span> BARAJ ARENA</span>
+        <div id="alive-counter" class="alive-counter tabular">0 / 0 ALIVE</div>
+        <span id="overflow-pill" class="overflow-pill hidden">+0 more</span>
+      </div>
+
+      <div id="leader-spotlight" class="leader-spotlight hidden">
+        <span class="leader-crown">👑</span>
+        <span id="leader-name" class="leader-name">—</span>
+        <span id="leader-team" class="leader-team hidden"></span>
+        <span id="leader-score" class="leader-score tabular">0</span>
+        <span id="leader-combo" class="leader-combo tabular">0x</span>
+      </div>
+
+      <div class="bar-right">
+        <button id="btn-music-toggle" class="bar-btn active" type="button" aria-pressed="true">🎵 Music: ON</button>
+        <button id="btn-sfx-toggle" class="bar-btn" type="button" aria-pressed="true">🔊 SFX: ON</button>
+        <button id="btn-fullscreen" class="bar-btn" type="button">⛶ Fullscreen</button>
+        <a class="bar-btn" href="/leaderboard">← Leaderboard</a>
+      </div>
+    </header>
+
+    <!-- Full-Bleed Single-Canvas 60fps Multi-Phone Stage -->
+    <main id="arena-stage" class="arena-stage">
+      <canvas id="arena-canvas"></canvas>
+
+      <!-- Empty / Waiting State with Offline QR -->
+      <div id="empty-arena" class="empty-arena">
+        <div class="empty-card">
+          <div class="empty-kicker">LIVE MULTI-PHONE MIRROR · 7–12 FINALISTS</div>
+          <h1 class="empty-title">Baraj <span>Arena</span></h1>
+          <p class="empty-desc">
+            Every finalist's phone streams live onto this screen at 60fps.<br>
+            Have finalists join below, then click <strong>Host Controls → Synced Start</strong> to launch everyone together!
+          </p>
+          <div class="empty-qr-row">
+            <div class="qr-frame">
+              <canvas id="qr-canvas" width="180" height="180"></canvas>
+            </div>
+            <div class="empty-join-info">
+              <div class="info-lbl">JOIN URL</div>
+              <div id="join-url-text" class="join-url">http://localhost:3000</div>
+              <div class="info-hint">Optimized for 7–12 simultaneous boards · Zero phone lag · 100% LAN offline</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Compact KO Graveyard Strip (Eliminated Finalists) -->
+    <div id="ko-strip" class="ko-strip hidden" aria-label="Eliminated Finalists">
+      <span class="ko-strip-label">💀 KNOCKED OUT</span>
+      <div id="ko-strip-list" class="ko-strip-list"></div>
+    </div>
+
+    <!-- Collapsible Host Baraj Dock (PIN Protected) -->
+    <div class="host-dock">
+      <button id="host-toggle-btn" class="host-toggle-btn" type="button">⚡ Host Baraj Controls</button>
+
+      <div id="host-panel" class="host-panel hidden">
+        <form id="host-auth-form" class="host-row">
+          <label for="host-pin-input" class="pin-label">Host PIN:</label>
+          <input id="host-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" required>
+          <button class="ctrl-btn primary" type="submit">Unlock</button>
+          <span id="host-auth-error" class="auth-error hidden">Invalid PIN</span>
+        </form>
+
+        <div id="host-controls-row" class="host-row hidden">
+          <button id="btn-sync-start" class="ctrl-btn launch" type="button">🚀 Synced Start All (S4)</button>
+          <button id="btn-toggle-baraj" class="ctrl-btn baraj" type="button">⚡ Baraj: OFF</button>
+          <button id="btn-reset-arena" class="ctrl-btn" type="button">↺ Clear Arena</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/qrcode.min.js"></script>
+  <script src="/baraj.js"></script>
+</body>
+</html>

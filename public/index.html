@@ -36,6 +36,7 @@
         <div class="hud-right">
           <span id="hud-timer" class="hud-timer tabular">05:00</span>
           <div class="hud-actions">
+            <button id="hud-pause-btn" class="icon-btn" type="button" aria-label="Pause Run">⏸</button>
             <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit">✕</button>
             <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
           </div>
@@ -86,6 +87,24 @@
       <div id="countdown-num" class="countdown-num">3</div>
     </div>
 
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-label="Game Paused">
+      <div class="card pause-card">
+        <div class="muted-label">RUN PAUSED</div>
+        <h2 id="pause-stage-title" class="pause-title">S1 · Children</h2>
+        <div class="combo-vol-row">
+          <label for="pause-combo-vol-slider" class="combo-vol-label">Combo SFX</label>
+          <input id="pause-combo-vol-slider" class="combo-vol-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Combo sound volume">
+          <span id="pause-combo-vol-val" class="combo-vol-val tabular">100%</span>
+        </div>
+        <button id="pause-resume-btn" class="primary-btn" type="button">▶ RESUME</button>
+        <div class="secondary-actions pause-actions">
+          <button id="pause-restart-btn" class="subtle-btn" type="button">↺ Restart</button>
+          <button id="pause-lobby-btn" class="subtle-btn" type="button">← Lobby</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 1. Join Screen Overlay -->
     <section id="screen-join" class="overlay-screen">
       <div class="card join-card">
@@ -114,7 +133,6 @@
             <label class="input-label">Team <span class="opt-tag">Optional</span></label>
             <input id="team-input" type="hidden" value="">
             <div id="team-presets" class="team-presets" role="group" aria-label="Select Team">
-              <button type="button" class="team-chip" data-team="">Solo</button>
               <button type="button" class="team-chip" data-team="Crtv">Crtv</button>
               <button type="button" class="team-chip" data-team="Comm">Comm</button>
               <button type="button" class="team-chip" data-team="Sales">Sales</button>
@@ -182,6 +200,12 @@
         </div>
 
         <button id="start-run-btn" class="primary-btn" type="button" disabled>START RUN</button>
+
+        <div class="combo-vol-row">
+          <label for="combo-vol-slider" class="combo-vol-label">Combo SFX</label>
+          <input id="combo-vol-slider" class="combo-vol-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Combo sound volume">
+          <span id="combo-vol-val" class="combo-vol-val tabular">100%</span>
+        </div>
 
         <div class="secondary-actions">
           <button id="tutorial-btn" class="subtle-btn" type="button">🎓 Tutorial</button>

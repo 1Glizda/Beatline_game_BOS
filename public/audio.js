@@ -22,8 +22,14 @@
       this.noiseBuffer = null;
       this.muted = false;
       this.vfxVolume = 0.78;
+      this.tileSfxVolume = 1.0;
+      this.userVfxScale = 1.0;
+      this.preparedTrackSrc = '';
       this.manifest = { audio: {}, gifs: {} };
       this.buffers = new Map();
+      this.songRawBuffers = new Map(); // compressed ArrayBuffers (~0.5-1.5MB each)
+      this.activeDecodedSongKey = null;
+      this.activeDecodedSongBuf = null;
       this.loadingBuffers = new Map();
       this.activeTrackSource = null;
       this.activeTrackKey = null;
@@ -156,6 +162,65 @@
       this.vfxVolume = Number.isFinite(n) ? Math.max(0, Math.min(1.5, n)) : 0.78;
     }
 
+    setTileSfxVolume(vol) {
+      const n = Number(vol);
+      this.tileSfxVolume = Number.isFinite(n) ? Math.max(0, Math.min(1.5, n)) : 1.0;
+    }
+
+    setUserVfxVolume(scale) {
+      const n = Number(scale);
+      this.userVfxScale = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1.0;
+    }
+
+    async prepareTrack(audioKey) {
+      const rawUrl = this.manifest.audio && this.manifest.audio[audioKey];
+      if (!rawUrl) return;
+
+      // Decode ONLY the active song into a Web Audio AudioBuffer (keeps phone RAM low & gives 0ms sample-accurate start!)
+      const ctx = this.initContext();
+      if (ctx) {
+        if (this.activeDecodedSongKey === audioKey && this.activeDecodedSongBuf) {
+          return;
+        }
+        try {
+          let rawArr = this.songRawBuffers.get(audioKey);
+          if (!rawArr) {
+            const res = await fetch(rawUrl);
+            if (res.ok) {
+              rawArr = await res.arrayBuffer();
+              this.songRawBuffers.set(audioKey, rawArr);
+            }
+          }
+          if (rawArr) {
+            // slice(0) because decodeAudioData detaches the passed ArrayBuffer
+            const decoded = await ctx.decodeAudioData(rawArr.slice(0));
+            if (decoded) {
+              this.activeDecodedSongKey = audioKey;
+              this.activeDecodedSongBuf = decoded;
+              return;
+            }
+          }
+        } catch (_) {
+          // Fall through to HTML5 <audio> fallback below
+        }
+      }
+
+      if (!this.trackEl) return;
+      const cached = this.buffers.get(audioKey);
+      const srcUrl = typeof cached === 'string' ? cached : rawUrl;
+      try {
+        if (this.preparedTrackSrc !== srcUrl || this.trackEl.readyState < 2) {
+          this.trackEl.pause();
+          this.trackEl.src = srcUrl;
+          this.preparedTrackSrc = srcUrl;
+          this.trackEl.load();
+        } else {
+          this.trackEl.pause();
+          this.trackEl.currentTime = 0;
+        }
+      } catch (_) {}
+    }
+
     async loadManifest() {
       try {
         const res = await fetch('/api/assets', { cache: 'no-store' });
@@ -180,15 +245,21 @@
       const url = this.manifest.audio && this.manifest.audio[audioKey];
       if (!url) return null;
 
-      // Warm browser HTTP cache for MP3 tracks (played via HTML5 <audio> for reliable iOS playback)
+      // Cache compressed MP3 ArrayBuffer (~0.5-1.5MB) so prepareTrack() decodes instantly with zero network wait
       if (audioKey.startsWith('song')) {
+        if (this.songRawBuffers.has(audioKey)) return this.songRawBuffers.get(audioKey);
         if (this.loadingBuffers.has(audioKey)) return this.loadingBuffers.get(audioKey);
         const p = fetch(url)
-          .then((r) => (r.ok ? r.blob() : null))
-          .then((blob) => {
-            if (blob) this.buffers.set(audioKey, URL.createObjectURL(blob));
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((arr) => {
+            if (arr) {
+              this.songRawBuffers.set(audioKey, arr);
+              try {
+                this.buffers.set(audioKey, URL.createObjectURL(new Blob([arr], { type: 'audio/mpeg' })));
+              } catch (_) {}
+            }
             this.loadingBuffers.delete(audioKey);
-            return this.buffers.get(audioKey) || url;
+            return arr || url;
           })
           .catch(() => {
             this.loadingBuffers.delete(audioKey);
@@ -247,16 +318,60 @@
       this.stopTrack();
       this._enableIosPlaybackSession();
 
+      // 1. Prefer sample-accurate Web Audio AudioBufferSourceNode (0ms startup jitter, supports negative lead-in!)
+      const decodedSong = (this.activeDecodedSongKey === audioKey && this.activeDecodedSongBuf)
+        ? this.activeDecodedSongBuf
+        : (this.buffers.get(audioKey) && typeof this.buffers.get(audioKey) !== 'string' ? this.buffers.get(audioKey) : null);
+
+      if (decodedSong && this.ctx) {
+        try {
+          if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+            this.ctx.resume().catch(() => {});
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = decodedSong;
+          src.playbackRate.value = playbackRate;
+          src.connect(this.musicGain);
+
+          const leadInSec = offsetSec < 0 ? (-offsetSec) / Math.max(0.5, playbackRate) : 0;
+          const startOffset = offsetSec > 0 ? Math.min(offsetSec, Math.max(0, decodedSong.duration - 0.05)) : 0;
+          const startAt = this.ctx.currentTime + leadInSec;
+          src.start(startAt, startOffset);
+
+          this.activeTrackSource = src;
+          this.activeTrackKey = audioKey;
+          this.trackStartCtxTime = startAt;
+          this.trackStartOffset = startOffset;
+          this.trackPlaybackRate = playbackRate;
+
+          src.onended = () => {
+            if (this.activeTrackSource === src) {
+              this.activeTrackSource = null;
+              this.activeTrackKey = null;
+              this.trackStartCtxTime = null;
+            }
+          };
+          return true;
+        } catch (_) {
+          // Fall through to HTML5 <audio> fallback
+        }
+      }
+
+      // 2. HTML5 <audio> fallback (only if Web Audio buffer wasn't decoded)
       const rawUrl = this.manifest.audio && this.manifest.audio[audioKey];
       const cached = this.buffers.get(audioKey);
-
-      // Prefer unlocked HTML5 <audio> element for MP3/OGG song tracks (plays out loud on iPhone even in Silent Mode!)
       if (this.trackEl && (typeof cached === 'string' || rawUrl)) {
         try {
           const srcUrl = typeof cached === 'string' ? cached : rawUrl;
+          const alreadyReady = this.preparedTrackSrc === srcUrl && this.trackEl.readyState >= 2;
           this.trackEl.pause();
-          this.trackEl.src = srcUrl;
-          this.trackEl.currentTime = Math.max(0, offsetSec);
+          if (!alreadyReady) {
+            this.trackEl.src = srcUrl;
+            this.preparedTrackSrc = srcUrl;
+          }
+          if (this.trackEl.readyState >= 1) {
+            this.trackEl.currentTime = Math.max(0, offsetSec);
+          }
           this.trackEl.playbackRate = playbackRate;
           this.trackEl.muted = this.muted;
           this.trackEl.volume = this.muted ? 0 : 0.9;
@@ -273,9 +388,7 @@
 
           const playPromise = this.trackEl.play();
           if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-              // Retry once after audio context resume if needed
-            });
+            playPromise.catch(() => {});
           }
           return true;
         } catch (_) {
@@ -283,38 +396,7 @@
         }
       }
 
-      // Web Audio AudioBuffer fallback
-      if (!cached || typeof cached === 'string' || !this.ctx) return false;
-
-      try {
-        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-          this.ctx.resume().catch(() => {});
-        }
-        const src = this.ctx.createBufferSource();
-        src.buffer = cached;
-        src.playbackRate.value = playbackRate;
-        src.connect(this.musicGain);
-        const startOffset = Math.max(0, Math.min(offsetSec, Math.max(0, cached.duration - 0.05)));
-        const startAt = this.ctx.currentTime;
-        src.start(startAt, startOffset);
-
-        this.activeTrackSource = src;
-        this.activeTrackKey = audioKey;
-        this.trackStartCtxTime = startAt;
-        this.trackStartOffset = startOffset;
-        this.trackPlaybackRate = playbackRate;
-
-        src.onended = () => {
-          if (this.activeTrackSource === src) {
-            this.activeTrackSource = null;
-            this.activeTrackKey = null;
-            this.trackStartCtxTime = null;
-          }
-        };
-        return true;
-      } catch (_) {
-        return false;
-      }
+      return false;
     }
 
     hasActiveTrack() {
@@ -324,17 +406,27 @@
       );
     }
 
+    hasSampleAccurateTrack(audioKey) {
+      return Boolean(
+        this.ctx && (
+          (this.activeDecodedSongKey === audioKey && this.activeDecodedSongBuf) ||
+          (this.buffers.get(audioKey) && typeof this.buffers.get(audioKey) !== 'string')
+        )
+      );
+    }
+
     getTrackTime() {
+      if (this.activeTrackSource && this.ctx && this.trackStartCtxTime !== null) {
+        // Supports negative lead-in seamlessly before startAt, then 0ms-drift sample-accurate time!
+        return this.trackStartOffset + (this.ctx.currentTime - this.trackStartCtxTime) * this.trackPlaybackRate;
+      }
       if (this.trackElActive && this.trackEl) {
         if (!this.trackEl.paused && !this.trackEl.ended && this.trackEl.readyState >= 2) {
           return this.trackEl.currentTime;
         }
         return null;
       }
-      if (!this.activeTrackSource || !this.ctx || this.trackStartCtxTime === null) {
-        return null;
-      }
-      return this.trackStartOffset + Math.max(0, this.ctx.currentTime - this.trackStartCtxTime) * this.trackPlaybackRate;
+      return null;
     }
 
     stopTrack() {
@@ -577,9 +669,10 @@
           const src = this.ctx.createBufferSource();
           src.buffer = buf;
           if (name === 'combo_mj' || name === 'combo_sunshine' || name === 'combo_fashion') {
-            if (this.vfxVolume <= 0) return;
+            const effectiveVol = this.vfxVolume * this.userVfxScale;
+            if (effectiveVol <= 0.001) return;
             const g = this.ctx.createGain();
-            g.gain.value = this.vfxVolume;
+            g.gain.value = effectiveVol;
             src.connect(g);
             g.connect(this.sfxGain);
           } else {
@@ -593,19 +686,25 @@
       }
 
       const now = this.ctx.currentTime;
+      const tv = this.tileSfxVolume;
       if (name === 'perfect') {
+        if (tv <= 0.001) return;
         // Crisp Piano Tiles style percussive key click + bright harmonic chime
-        this._tone(1318.51, 'sine', 0.055, 0.12, now);
-        this._tone(1975.53, 'triangle', 0.09, 0.09, now + 0.012);
+        this._tone(1318.51, 'sine', 0.055, 0.12 * tv, now);
+        this._tone(1975.53, 'triangle', 0.09, 0.09 * tv, now + 0.012);
       } else if (name === 'aproape') {
-        this._tone(880, 'sine', 0.065, 0.10, now);
+        if (tv <= 0.001) return;
+        this._tone(880, 'sine', 0.065, 0.10 * tv, now);
       } else if (name === 'meh') {
-        this._tone(220, 'triangle', 0.05, 0.08, now);
+        if (tv <= 0.001) return;
+        this._tone(220, 'triangle', 0.05, 0.08 * tv, now);
       } else if (name === 'hold_tick') {
-        this._tone(1174.66, 'sine', 0.032, 0.045, now);
+        if (tv <= 0.001) return;
+        this._tone(1174.66, 'sine', 0.032, 0.045 * tv, now);
       } else if (name === 'hold_complete') {
-        this._tone(880, 'sine', 0.08, 0.12, now);
-        this._tone(1318.51, 'triangle', 0.13, 0.13, now + 0.025);
+        if (tv <= 0.001) return;
+        this._tone(880, 'sine', 0.08, 0.12 * tv, now);
+        this._tone(1318.51, 'triangle', 0.13, 0.13 * tv, now + 0.025);
       } else if (name === 'combo15') {
         [523.25, 659.25, 783.99].forEach((f, i) => this._tone(f, 'triangle', 0.14, 0.14, now + i * 0.055));
       } else if (name === 'combo30') {

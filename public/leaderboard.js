@@ -18,6 +18,7 @@
   const projectorShell = document.getElementById('projector-shell');
   const boardTitle = document.getElementById('board-title');
   const boardSub = document.getElementById('board-sub');
+  const thStageScores = document.getElementById('th-stage-scores');
   const brandTitle = document.getElementById('brand-title');
   const leaderboardSidebar = document.getElementById('leaderboard-sidebar');
   const teamsCard = document.getElementById('teams-card');
@@ -203,7 +204,8 @@
       }
       if (stagesMini) {
         stagesMini.textContent = '';
-        for (const k of ['1', '2', '3', '4']) {
+        const stageKeys = localGameState.tieBreakerMode ? ['1', '2', '3', '4'] : ['1', '2', '3'];
+        for (const k of stageKeys) {
           const s = cfg.songs[k];
           if (!s) continue;
           const row = document.createElement('div');
@@ -325,16 +327,21 @@
     statusBadge.textContent = st.toUpperCase();
 
     const isFinished = st === 'finished';
+    const isBaraj = localGameState.tieBreakerMode;
     if (projectorShell) {
       projectorShell.classList.toggle('tournament-finished', isFinished);
+    }
+    if (thStageScores) {
+      thStageScores.textContent = isBaraj ? 'STAGE SCORES (S1–S4)' : 'STAGE SCORES (S1–S3)';
     }
     if (boardTitle) {
       boardTitle.textContent = isFinished ? '🏆 FINAL TOURNAMENT RESULTS' : 'LIVE RANKINGS';
     }
     if (boardSub) {
+      const stageRange = isBaraj ? 'S1 + S2 + S3 + S4' : 'S1 + S2 + S3';
       boardSub.textContent = isFinished
-        ? 'Per-Stage Breakdown · Total = Best S1 + S2 + S3 + S4'
-        : 'Total = Best S1 + S2 + S3 + S4 · 3 Lives';
+        ? `Per-Stage Breakdown · Total = Best ${stageRange}`
+        : `Total = Best ${stageRange} · 3 Lives`;
     }
 
     barajBadge.classList.toggle('hidden', !localGameState.tieBreakerMode);
@@ -418,13 +425,15 @@
       tdScore.className = 'col-score score-main';
       tdScore.textContent = p.bestScore.toLocaleString();
 
-      // Per-Stage Best Scores cell (S1..S4)
+      // Per-Stage Best Scores cell (S1..S3, plus S4 only when Baraj Mode is ON)
       const tdStage = document.createElement('td');
       tdStage.className = 'col-stage';
       const stageRow = document.createElement('div');
       stageRow.className = 'stage-scores-row';
+      const maxStageCol = localGameState.tieBreakerMode ? 4 : 3;
+      stageRow.style.gridTemplateColumns = `repeat(${maxStageCol}, minmax(0, 1fr))`;
       const sMap = p.stageBestScores || {};
-      for (let s = 1; s <= 4; s += 1) {
+      for (let s = 1; s <= maxStageCol; s += 1) {
         const val = Number(sMap[s] || 0);
         const isLiveStage = p.status === 'playing' && p.currentStage === s;
         const pill = document.createElement('div');

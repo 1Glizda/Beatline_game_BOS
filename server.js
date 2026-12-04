@@ -56,6 +56,7 @@ const DEFAULT_CONFIG = {
     suddenDeathEarlyRelease: true,
     globalSpeedScale: 1.0,
     tileHeightScale: 1.0,
+    tileSfxVolume: 1.0,
     vfxVolume: 0.78,
     overdriveStep: 0.10,
     tutorialEnabled: true,
@@ -144,6 +145,7 @@ function normalizeConfig(input, base = DEFAULT_CONFIG) {
       suddenDeathEarlyRelease: typeof ru.suddenDeathEarlyRelease === 'boolean' ? ru.suddenDeathEarlyRelease : base.rules.suddenDeathEarlyRelease,
       globalSpeedScale: Math.round(clampNum(ru.globalSpeedScale, 0.70, 1.40, base.rules.globalSpeedScale) * 100) / 100,
       tileHeightScale: Math.round(clampNum(ru.tileHeightScale, 0.60, 1.50, base.rules.tileHeightScale || 1.0) * 100) / 100,
+      tileSfxVolume: Math.round(clampNum(ru.tileSfxVolume, 0.0, 1.50, base.rules.tileSfxVolume !== undefined ? base.rules.tileSfxVolume : 1.0) * 100) / 100,
       vfxVolume: Math.round(clampNum(ru.vfxVolume, 0.0, 1.50, base.rules.vfxVolume !== undefined ? base.rules.vfxVolume : 0.78) * 100) / 100,
       overdriveStep: Math.round(clampNum(ru.overdriveStep, 0.00, 0.25, base.rules.overdriveStep) * 100) / 100,
       tutorialEnabled: typeof ru.tutorialEnabled === 'boolean' ? ru.tutorialEnabled : base.rules.tutorialEnabled,
@@ -538,6 +540,10 @@ app.get('/control', (req, res) => {
 
 app.get('/editor', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'editor.html'));
+});
+
+app.get('/baraj', (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, 'baraj.html'));
 });
 
 app.get('/api/info', (req, res) => {
@@ -981,6 +987,9 @@ function ensurePlayerStageState(player) {
   if (!player.stageBestScores || typeof player.stageBestScores !== 'object') {
     player.stageBestScores = createEmptyStageScores();
   }
+  if (typeof player.overdriveBonus !== 'number' || !Number.isFinite(player.overdriveBonus) || player.overdriveBonus < 0) {
+    player.overdriveBonus = 0;
+  }
   if (!Array.isArray(player.unlockedStages) || player.unlockedStages.length === 0) {
     player.unlockedStages = createInitialUnlockedStages();
   }
@@ -1024,6 +1033,107 @@ function getSortedRankings() {
 }
 
 let currentLeaderId = null;
+
+// ============================================================================
+// Live Baraj Arena State (Lightweight 60fps State-Synced Mirror for 7-12+ Phones)
+// ============================================================================
+const barajBoards = new Map();
+let barajRoundId = 1;
+let barajEliminationSeq = 0;
+
+function hasBarajSpectators() {
+  for (const client of wss.clients) {
+    if (client.readyState === WebSocket.OPEN && client.role === 'baraj') {
+      return true;
+    }
+  }
+  return false;
+}
+
+function broadcastBarajSpectatorState() {
+  broadcastToRole('player', {
+    type: 'baraj_spectator_state',
+    active: hasBarajSpectators()
+  });
+}
+
+function serializeBarajArena() {
+  return {
+    roundId: barajRoundId,
+    boards: Array.from(barajBoards.values()).map((b) => ({
+      playerId: b.playerId,
+      nickname: b.nickname,
+      team: b.team,
+      stage: b.stage,
+      songTime: b.songTime,
+      speed: b.speed,
+      lanes: b.lanes,
+      score: b.score,
+      combo: b.combo,
+      maxCombo: b.maxCombo,
+      lives: b.lives,
+      progress: b.progress,
+      status: b.status,
+      seed: b.seed || 0,
+      hitNotes: b.hitNotes,
+      eliminatedAt: b.eliminatedAt,
+      eliminationSeq: b.eliminationSeq,
+      updatedAt: b.updatedAt
+    }))
+  };
+}
+
+function resetBarajArena() {
+  barajBoards.clear();
+  barajEliminationSeq = 0;
+  barajRoundId += 1;
+  broadcastToRole('baraj', {
+    type: 'baraj_reset',
+    roundId: barajRoundId
+  });
+}
+
+function getOrCreateBarajBoard(player, stage, now) {
+  let b = barajBoards.get(player.id);
+  if (!b) {
+    b = {
+      playerId: player.id,
+      nickname: player.nickname,
+      team: player.team || '',
+      stage: clampStage(stage),
+      songTime: 0,
+      speed: 1.0,
+      lanes: 0,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      lives: 3,
+      progress: 0,
+      status: 'playing',
+      seed: 0,
+      hitNotes: [],
+      eliminatedAt: null,
+      eliminationSeq: 0,
+      updatedAt: now
+    };
+    barajBoards.set(player.id, b);
+  } else {
+    b.nickname = player.nickname;
+    b.team = player.team || '';
+    b.updatedAt = now;
+  }
+  return b;
+}
+
+function countBarajAlive() {
+  let alive = 0;
+  let total = 0;
+  for (const b of barajBoards.values()) {
+    total += 1;
+    if (b.status === 'playing' || b.status === 'paused' || b.status === 'cleared') alive += 1;
+  }
+  return { alive, total };
+}
 
 function broadcastHypeEvent(payload) {
   broadcastToRole('leaderboard', {
@@ -1088,6 +1198,7 @@ function buildLeaderboardPayload() {
       team: p.team || '',
       bestScore: p.bestScore,
       stageBestScores: { ...p.stageBestScores },
+      overdriveBonus: p.overdriveBonus || 0,
       unlockedStages: [...p.unlockedStages],
       bestStage: p.bestStage,
       bestCombo: p.bestCombo,
@@ -1220,6 +1331,26 @@ function executeHostCommand(cmd) {
     gameState.tieBreakerMode = !gameState.tieBreakerMode;
     leaderboardDirty = true;
     broadcastGameState();
+  } else if (action === 'baraj_sync_start') {
+    gameState.tieBreakerMode = true;
+    if (gameState.timerStatus === 'idle' || gameState.timerStatus === 'finished') {
+      gameState.remainingMs = getTrialDurationMs();
+    }
+    if (gameState.timerStatus !== 'running') {
+      gameState.timerStatus = 'running';
+      gameState.endTimestamp = Date.now() + gameState.remainingMs;
+    }
+    resetBarajArena();
+    leaderboardDirty = true;
+    broadcastGameState();
+    broadcastToRole('all', {
+      type: 'baraj_sync_start',
+      roundId: barajRoundId,
+      stage: 4,
+      serverNow: Date.now()
+    });
+  } else if (action === 'baraj_reset') {
+    resetBarajArena();
   } else if (action === 'reset_leaderboard') {
     for (const [id, p] of players.entries()) {
       if (!p.connected) {
@@ -1227,6 +1358,7 @@ function executeHostCommand(cmd) {
       } else {
         p.bestScore = 0;
         p.stageBestScores = createEmptyStageScores();
+        p.overdriveBonus = 0;
         p.unlockedStages = createInitialUnlockedStages();
         p.bestStage = gameState.tieBreakerMode ? 4 : getFirstEnabledStandardStage();
         p.bestCombo = 0;
@@ -1352,6 +1484,9 @@ function scoreHitBatch(player, events, now) {
   const elapsedStageSec = ((now - run.stageStartedAt) / 1000) * run.speedMultiplier;
   let mutated = false;
 
+  const isOverdrive = run.speedMultiplier > 1.001;
+  let overdriveDelta = 0;
+
   for (let i = 0; i < maxEvents; i += 1) {
     const ev = events[i];
     if (!ev || typeof ev !== 'object') continue;
@@ -1386,6 +1521,7 @@ function scoreHitBatch(player, events, now) {
       const awarded = pts * mult;
       run.score += awarded;
       run.stageScore += awarded;
+      if (isOverdrive) overdriveDelta += awarded;
       if (run.combo > run.maxCombo) run.maxCombo = run.combo;
       run.totalHits += 1;
       if (run.combo >= 50 && run.combo % 50 === 0) {
@@ -1414,6 +1550,7 @@ function scoreHitBatch(player, events, now) {
       run.holdCompleted.add(noteIndex);
       run.score += tickPts + bonus;
       run.stageScore += tickPts + bonus;
+      if (isOverdrive) overdriveDelta += tickPts + bonus;
       mutated = true;
     }
   }
@@ -1429,10 +1566,12 @@ function scoreHitBatch(player, events, now) {
     player.connected = true;
     player.lastSeen = now;
 
-    if (run.stageScore > (player.stageBestScores[run.stage] || 0)) {
+    if (isOverdrive) {
+      player.overdriveBonus += overdriveDelta;
+    } else if (run.stageScore > (player.stageBestScores[run.stage] || 0)) {
       player.stageBestScores[run.stage] = run.stageScore;
     }
-    const newTotalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores));
+    const newTotalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores) + player.overdriveBonus);
     let improvedBest = false;
     if (newTotalBest > player.bestScore) {
       player.bestScore = newTotalBest;
@@ -1503,6 +1642,7 @@ wss.on('connection', (ws, req) => {
             team,
             bestScore: 0,
             stageBestScores: createEmptyStageScores(),
+            overdriveBonus: 0,
             unlockedStages: createInitialUnlockedStages(),
             bestStage: initialStage,
             bestCombo: 0,
@@ -1529,13 +1669,15 @@ wss.on('connection', (ws, req) => {
             team: player.team || '',
             bestScore: player.bestScore,
             stageBestScores: { ...player.stageBestScores },
+            overdriveBonus: player.overdriveBonus || 0,
             unlockedStages: [...player.unlockedStages],
             bestStage: player.bestStage,
             bestCombo: player.bestCombo,
             runs: player.runs
           },
           gameState: serializeGameState(),
-          config: getPublicConfig()
+          config: getPublicConfig(),
+          barajSpectators: hasBarajSpectators()
         }));
         break;
       }
@@ -1611,11 +1753,11 @@ wss.on('connection', (ws, req) => {
 
         ensurePlayerStageState(player);
         // Persist previous stage best before advancing & unlock the newly reached stage
-        if (player.activeRun.stageScore > (player.stageBestScores[prevStage] || 0)) {
+        if (player.activeRun.speedMultiplier <= 1.001 && player.activeRun.stageScore > (player.stageBestScores[prevStage] || 0)) {
           player.stageBestScores[prevStage] = player.activeRun.stageScore;
         }
         unlockPlayerStage(player, nextStage);
-        const recomputedTotal = sumStageScores(player.stageBestScores);
+        const recomputedTotal = sumStageScores(player.stageBestScores) + (player.overdriveBonus || 0);
         if (recomputedTotal > player.bestScore) {
           player.bestScore = recomputedTotal;
           checkAndBroadcastNewLeader();
@@ -1685,10 +1827,10 @@ wss.on('connection', (ws, req) => {
         const reason = typeof msg.reason === 'string' ? msg.reason : 'failed';
 
         // Save score at point of death/completion for this stage without ever downgrading other stages
-        if (run && finalStageScore > (player.stageBestScores[finalStage] || 0)) {
+        if (run && run.speedMultiplier <= 1.001 && finalStageScore > (player.stageBestScores[finalStage] || 0)) {
           player.stageBestScores[finalStage] = finalStageScore;
         }
-        const totalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores));
+        const totalBest = Math.max(player.bestScore, sumStageScores(player.stageBestScores) + (player.overdriveBonus || 0));
         if (totalBest > player.bestScore) {
           player.bestScore = totalBest;
           checkAndBroadcastNewLeader();
@@ -1721,6 +1863,7 @@ wss.on('connection', (ws, req) => {
           stage: finalStage,
           bestScore: player.bestScore,
           stageBestScores: { ...player.stageBestScores },
+          overdriveBonus: player.overdriveBonus || 0,
           unlockedStages: [...player.unlockedStages],
           bestCombo: player.bestCombo,
           bestStage: player.bestStage,
@@ -1746,6 +1889,156 @@ wss.on('connection', (ws, req) => {
           config: getPublicConfig(),
           leaderboard: payload
         }));
+        break;
+      }
+
+      case 'join_baraj': {
+        ws.role = 'baraj';
+        safeSend(ws, JSON.stringify({
+          type: 'baraj_welcome',
+          info: {
+            lanIp: LAN_IP,
+            port: PORT,
+            joinUrl: runtimePublicUrl || ws.upgradeJoinUrl || JOIN_URL
+          },
+          gameState: serializeGameState(),
+          config: getPublicConfig(),
+          arena: serializeBarajArena()
+        }));
+        broadcastBarajSpectatorState();
+        break;
+      }
+
+      case 'baraj_sync': {
+        if (ws.role !== 'player' || !ws.playerId) return;
+        if (!hasBarajSpectators() && !gameState.tieBreakerMode) return;
+        if (!checkWsRateLimit(ws, 'baraj_sync', 20, 1000, now)) return;
+        const player = players.get(ws.playerId);
+        if (!player) return;
+
+        const stage = clampStage(msg.stage);
+        const board = getOrCreateBarajBoard(player, stage, now);
+        board.stage = stage;
+        board.songTime = clampNum(msg.songTime, -5, 600, board.songTime);
+        board.speed = clampNum(msg.speed, 0.5, 2.0, 1.0);
+        board.lanes = toSafeNonNegInt(msg.lanes, 0) & 0x0f;
+        board.score = player.activeRun ? player.activeRun.stageScore : toSafeNonNegInt(msg.score, board.score);
+        board.combo = player.activeRun ? player.activeRun.combo : toSafeNonNegInt(msg.combo, board.combo);
+        if (board.combo > board.maxCombo) board.maxCombo = board.combo;
+        board.lives = Math.min(3, toSafeNonNegInt(msg.lives, board.lives));
+        board.progress = clampNum(msg.progress, 0, 1, board.progress);
+        if (board.status !== 'eliminated') {
+          board.status = 'playing';
+        }
+
+        broadcastToRole('baraj', {
+          type: 'baraj_sync',
+          roundId: barajRoundId,
+          playerId: board.playerId,
+          nickname: board.nickname,
+          team: board.team,
+          stage: board.stage,
+          songTime: board.songTime,
+          speed: board.speed,
+          lanes: board.lanes,
+          score: board.score,
+          combo: board.combo,
+          lives: board.lives,
+          progress: board.progress,
+          status: board.status
+        });
+        break;
+      }
+
+      case 'baraj_event': {
+        if (ws.role !== 'player' || !ws.playerId) return;
+        if (!hasBarajSpectators() && !gameState.tieBreakerMode) return;
+        if (!checkWsRateLimit(ws, 'baraj_event', 45, 1000, now)) return;
+        const player = players.get(ws.playerId);
+        if (!player) return;
+
+        const VALID_ACTIONS = new Set(['start', 'hit', 'hold_start', 'hold_end', 'miss', 'empty', 'life_lost', 'stage_clear', 'eliminated', 'pause', 'resume']);
+        const action = typeof msg.action === 'string' && VALID_ACTIONS.has(msg.action) ? msg.action : '';
+        if (!action) return;
+
+        const stage = clampStage(msg.stage);
+        const board = getOrCreateBarajBoard(player, stage, now);
+        board.stage = stage;
+        board.songTime = clampNum(msg.songTime, -5, 600, board.songTime);
+        board.speed = clampNum(msg.speed, 0.5, 2.0, 1.0);
+        const lane = Math.min(3, toSafeNonNegInt(msg.lane, 0));
+        const noteIndex = Number.isInteger(msg.noteIndex) && msg.noteIndex >= 0 && msg.noteIndex < 2000 ? msg.noteIndex : -1;
+        const tier = (msg.tier === 'perfect' || msg.tier === 'aproape' || msg.tier === 'meh') ? msg.tier : '';
+
+        if (action === 'start') {
+          board.seed = toSafeNonNegInt(msg.seed, 0) & 0x7fffffff;
+          board.hitNotes = [];
+          board.lives = 3;
+          board.score = 0;
+          board.combo = 0;
+          board.progress = 0;
+          board.status = 'playing';
+          board.eliminatedAt = null;
+          board.eliminationSeq = 0;
+        } else if (action === 'hit' || action === 'hold_start') {
+          if (noteIndex >= 0 && board.hitNotes.length < 400) {
+            board.hitNotes.push(noteIndex);
+          }
+          board.status = 'playing';
+        } else if (action === 'stage_clear') {
+          board.status = 'cleared';
+          board.progress = 1;
+        } else if (action === 'pause') {
+          if (board.status !== 'eliminated') {
+            board.status = 'paused';
+            board.lanes = 0;
+          }
+        } else if (action === 'resume') {
+          if (board.status === 'paused') {
+            board.status = 'playing';
+          }
+        } else if (action === 'eliminated') {
+          if (board.status !== 'eliminated') {
+            board.status = 'eliminated';
+            board.lives = 0;
+            board.eliminatedAt = now;
+            barajEliminationSeq += 1;
+            board.eliminationSeq = barajEliminationSeq;
+          }
+        }
+
+        if (action !== 'start') {
+          board.score = player.activeRun ? player.activeRun.stageScore : toSafeNonNegInt(msg.score, board.score);
+          board.combo = player.activeRun ? player.activeRun.combo : toSafeNonNegInt(msg.combo, board.combo);
+          if (board.combo > board.maxCombo) board.maxCombo = board.combo;
+          if (action !== 'eliminated') {
+            board.lives = Math.min(3, toSafeNonNegInt(msg.lives, board.lives));
+          }
+        }
+
+        const counts = countBarajAlive();
+        broadcastToRole('baraj', {
+          type: 'baraj_event',
+          roundId: barajRoundId,
+          playerId: board.playerId,
+          nickname: board.nickname,
+          team: board.team,
+          stage: board.stage,
+          songTime: board.songTime,
+          speed: board.speed,
+          lane,
+          action,
+          tier,
+          noteIndex,
+          score: board.score,
+          combo: board.combo,
+          lives: board.lives,
+          status: board.status,
+          seed: board.seed || 0,
+          eliminationSeq: board.eliminationSeq,
+          aliveCount: counts.alive,
+          totalCount: counts.total
+        });
         break;
       }
 
@@ -1797,7 +2090,9 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
-    if (ws.role === 'player' && ws.playerId) {
+    if (ws.role === 'baraj') {
+      broadcastBarajSpectatorState();
+    } else if (ws.role === 'player' && ws.playerId) {
       const player = players.get(ws.playerId);
       if (player && !isPlayerStillConnected(ws.playerId, ws)) {
         player.connected = false;
@@ -1805,6 +2100,26 @@ wss.on('connection', (ws, req) => {
           player.status = 'disconnected';
         }
         leaderboardDirty = true;
+        const board = barajBoards.get(ws.playerId);
+        if (board && board.status === 'playing') {
+          board.status = 'disconnected';
+          broadcastToRole('baraj', {
+            type: 'baraj_sync',
+            roundId: barajRoundId,
+            playerId: board.playerId,
+            nickname: board.nickname,
+            team: board.team,
+            stage: board.stage,
+            songTime: board.songTime,
+            speed: board.speed,
+            lanes: 0,
+            score: board.score,
+            combo: board.combo,
+            lives: board.lives,
+            progress: board.progress,
+            status: 'disconnected'
+          });
+        }
       }
     }
   });

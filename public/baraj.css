@@ -1,0 +1,655 @@
+:root {
+  --bg: #05070e;
+  --panel: #0e1320;
+  --panel-elev: #151c2f;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: #f4f7ff;
+  --muted: #8b98ba;
+  --cyan: #00f5d4;
+  --pink: #ff2e93;
+  --gold: #ffd166;
+  --green: #38ef7d;
+  --red: #ff3b5c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 75;
+  pointer-events: none;
+}
+
+.arena-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ==========================================================================
+   Slim Broadcast Top Bar (56px so 94%+ of projector is live gameplay)
+   ========================================================================== */
+.arena-bar {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 20;
+}
+
+.bar-left,
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ff8dc4;
+  background: rgba(255, 46, 147, 0.18);
+  border: 1px solid rgba(255, 46, 147, 0.55);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pink);
+  animation: livePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.45; }
+}
+
+.alive-counter {
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--panel-elev);
+  border: 1px solid var(--border-strong);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--cyan);
+}
+
+.alive-counter.final-few {
+  color: var(--gold);
+  border-color: rgba(255, 209, 102, 0.55);
+  background: rgba(255, 209, 102, 0.12);
+}
+
+.alive-counter.showdown {
+  color: #ffffff;
+  border-color: var(--red);
+  background: rgba(255, 59, 92, 0.28);
+  animation: showdownPulse 0.75s ease-in-out infinite;
+}
+
+@keyframes showdownPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.overflow-pill {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.leader-spotlight {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.11);
+  border: 1px solid rgba(255, 209, 102, 0.42);
+}
+
+.leader-crown {
+  font-size: 16px;
+}
+
+.leader-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.leader-team {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--cyan);
+  background: rgba(0, 245, 212, 0.14);
+}
+
+.leader-score {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.leader-combo {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--cyan);
+}
+
+.bar-btn {
+  appearance: none;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: #dce4fb;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bar-btn:hover {
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+
+.bar-btn.active {
+  border-color: rgba(0, 245, 212, 0.55);
+  color: var(--cyan);
+}
+
+/* ==========================================================================
+   Full-Bleed Arena Stage & Empty Waiting Card
+   ========================================================================== */
+.arena-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ==========================================================================
+   KO Graveyard Strip (Collapsed Eliminated Players)
+   ========================================================================== */
+.ko-strip {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  z-index: 18;
+}
+
+.ko-strip-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #ff8fa3;
+}
+
+.ko-strip-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ko-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 59, 92, 0.08);
+  border: 1px solid rgba(255, 59, 92, 0.28);
+  font-size: 12px;
+  font-weight: 800;
+  color: #cfd8f2;
+}
+
+.ko-chip .ko-rank {
+  color: #ff8fa3;
+  font-weight: 900;
+}
+
+.ko-chip .ko-score {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#arena-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.empty-arena {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+
+.empty-card {
+  width: min(92vw, 680px);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 32px 34px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+.empty-kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  background: rgba(0, 245, 212, 0.12);
+  border: 1px solid rgba(0, 245, 212, 0.35);
+}
+
+.empty-title {
+  margin: 12px 0 8px;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.empty-title span {
+  color: var(--pink);
+}
+
+.empty-desc {
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.empty-desc strong {
+  color: #ffffff;
+}
+
+.empty-qr-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--panel-elev);
+  border: 1px solid var(--border);
+}
+
+.qr-frame {
+  padding: 10px;
+  background: #ffffff;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+#qr-canvas {
+  display: block;
+  width: 160px;
+  height: 160px;
+}
+
+.info-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.join-url {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffffff;
+  word-break: break-all;
+}
+
+.info-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   KO / Showdown Callout Banner & Synced Countdown
+   ========================================================================== */
+.ko-banner {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+  animation: koPop 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ko-banner.kind-ko {
+  background: linear-gradient(135deg, #c9184a, #ff3b5c);
+}
+
+.ko-banner.kind-showdown {
+  background: linear-gradient(135deg, #ffb703, #ff2e93);
+}
+
+.ko-banner.kind-fire {
+  background: linear-gradient(135deg, #7209b7, #ff2e93);
+}
+
+.ko-kicker {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(5, 7, 14, 0.42);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.ko-main {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.ko-sub {
+  font-size: 16px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+@keyframes koPop {
+  0% { transform: translate(-50%, -20px) scale(0.84); opacity: 0; }
+  65% { transform: translate(-50%, 2px) scale(1.03); opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+.sync-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 14, 0.58);
+  pointer-events: none;
+}
+
+.sync-countdown-num {
+  font-size: 156px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  animation: syncPop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.sync-countdown-num.go {
+  color: var(--cyan);
+}
+
+.sync-countdown-sub {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+@keyframes syncPop {
+  0% { transform: scale(1.65); opacity: 0; }
+  40% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ==========================================================================
+   Champion Victory Overlay
+   ========================================================================== */
+.champion-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 14, 0.8);
+}
+
+.champion-card {
+  width: min(90vw, 540px);
+  text-align: center;
+  padding: 32px 34px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78);
+}
+
+.champ-crown {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.champ-kicker {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+.champ-name {
+  margin-top: 8px;
+  font-size: 40px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.champ-meta {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.champ-podium {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--panel-elev);
+  border: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.podium-row.r1 {
+  border-color: rgba(255, 209, 102, 0.55);
+  background: rgba(255, 209, 102, 0.11);
+}
+
+.champ-actions {
+  margin-top: 22px;
+}
+
+/* ==========================================================================
+   Host Baraj Control Dock
+   ========================================================================== */
+.host-dock {
+  position: fixed;
+  bottom: 14px;
+  right: 18px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.host-toggle-btn {
+  appearance: none;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 46, 147, 0.55);
+  background: rgba(14, 19, 32, 0.94);
+  color: #ff8dc4;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.host-toggle-btn:hover {
+  background: rgba(255, 46, 147, 0.2);
+  color: #ffffff;
+}
+
+.host-panel {
+  background: rgba(10, 14, 24, 0.97);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.75);
+}
+
+.host-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pin-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+#host-pin-input {
+  width: 96px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel-elev);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  outline: none;
+}
+
+.auth-error {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.ctrl-btn {
+  appearance: none;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ctrl-btn.primary {
+  background: var(--cyan);
+  color: #05070e;
+  border: none;
+}
+
+.ctrl-btn.launch {
+  background: linear-gradient(135deg, #ff2e93, #ffb703);
+  color: #05070e;
+  border: none;
+  font-weight: 900;
+}
+
+.ctrl-btn.baraj {
+  border-color: rgba(255, 46, 147, 0.55);
+  color: #ff8dc4;
+}
+
+.ctrl-btn.baraj.active {
+  background: rgba(255, 46, 147, 0.25);
+  color: #ffffff;
+}

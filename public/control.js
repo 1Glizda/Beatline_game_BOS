@@ -241,6 +241,7 @@
     const vf = cfg.vfx || {};
     document.getElementById('cfg-globalSpeedScale').value = ru.globalSpeedScale;
     document.getElementById('cfg-tileHeightScale').value = ru.tileHeightScale || 1.0;
+    document.getElementById('cfg-tileSfxVolume').value = ru.tileSfxVolume !== undefined ? ru.tileSfxVolume : 1.0;
     document.getElementById('cfg-vfxVolume').value = vf.volume !== undefined ? vf.volume : (ru.vfxVolume !== undefined ? ru.vfxVolume : 0.78);
     document.getElementById('cfg-vfxEnabled').checked = vf.enabled !== false;
     document.getElementById('cfg-vfxSizeScale').value = vf.sizeScale !== undefined ? vf.sizeScale : 1.0;
@@ -266,6 +267,8 @@
     document.getElementById('val-globalSpeedScale').textContent = `${Number(document.getElementById('cfg-globalSpeedScale').value).toFixed(2)}x`;
     document.getElementById('val-tileHeightScale').textContent = `${Number(document.getElementById('cfg-tileHeightScale').value).toFixed(2)}x`;
     document.getElementById('val-vfxVolume').textContent = `${Math.round(Number(document.getElementById('cfg-vfxVolume').value) * 100)}%`;
+    const tileSfxPct = Math.round(Number(document.getElementById('cfg-tileSfxVolume').value) * 100);
+    document.getElementById('val-tileSfxVolume').textContent = tileSfxPct === 0 ? 'OFF' : `${tileSfxPct}%`;
     document.getElementById('val-vfxSizeScale').textContent = `${Number(document.getElementById('cfg-vfxSizeScale').value).toFixed(2)}x`;
     document.getElementById('val-overdriveStep').textContent = `+${Math.round(Number(document.getElementById('cfg-overdriveStep').value) * 100)}%`;
     document.getElementById('val-perfectTolerancePx').textContent = `${document.getElementById('cfg-perfectTolerancePx').value} px`;
@@ -377,6 +380,7 @@
         suddenDeathEarlyRelease: document.getElementById('cfg-suddenDeathEarlyRelease').checked,
         globalSpeedScale: Number(document.getElementById('cfg-globalSpeedScale').value),
         tileHeightScale: Number(document.getElementById('cfg-tileHeightScale').value),
+        tileSfxVolume: Number(document.getElementById('cfg-tileSfxVolume').value),
         vfxVolume: Number(document.getElementById('cfg-vfxVolume').value),
         overdriveStep: Number(document.getElementById('cfg-overdriveStep').value),
         tutorialEnabled: document.getElementById('cfg-tutorialEnabled').checked
@@ -547,7 +551,7 @@
     }, 180);
   }
 
-  ['cfg-globalSpeedScale', 'cfg-tileHeightScale', 'cfg-vfxVolume', 'cfg-vfxSizeScale', 'cfg-overdriveStep', 'cfg-perfectTolerancePx', 'cfg-aproapeTolerancePx', 'cfg-holdReleaseTolerance'].forEach((id) => {
+  ['cfg-globalSpeedScale', 'cfg-tileHeightScale', 'cfg-tileSfxVolume', 'cfg-vfxVolume', 'cfg-vfxSizeScale', 'cfg-overdriveStep', 'cfg-perfectTolerancePx', 'cfg-aproapeTolerancePx', 'cfg-holdReleaseTolerance'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('input', updateSliderLabels);

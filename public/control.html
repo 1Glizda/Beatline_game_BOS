@@ -59,6 +59,7 @@
         <button class="nav-btn" data-tab="rules" type="button">⚙️ Rules &amp; Scoring</button>
         <button class="nav-btn" data-tab="songs" type="button">🎵 Songs &amp; Speed</button>
         <button class="nav-btn" data-tab="logs" type="button">📟 Server Logs</button>
+        <a id="nav-baraj-link" class="nav-btn nav-link" href="/baraj" target="_blank">⚡ Live Baraj Arena ↗</a>
         <a id="nav-editor-link" class="nav-btn nav-link" href="/editor" target="_blank">🎹 Beatmap Editor ↗</a>
       </nav>
 
@@ -259,6 +260,13 @@
                   <strong id="val-vfxVolume" class="gold tabular">78%</strong>
                 </div>
                 <input id="cfg-vfxVolume" type="range" min="0.00" max="1.50" step="0.05">
+              </div>
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="cfg-tileSfxVolume">Clicked Tile Sound Volume</label>
+                  <strong id="val-tileSfxVolume" class="cyan tabular">100%</strong>
+                </div>
+                <input id="cfg-tileSfxVolume" type="range" min="0.00" max="1.50" step="0.05">
               </div>
               <div class="range-field">
                 <div class="range-head">

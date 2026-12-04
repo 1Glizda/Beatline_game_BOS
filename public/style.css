@@ -667,7 +667,7 @@ body {
 
 .team-presets {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
 }
 
@@ -1026,6 +1026,37 @@ body {
   color: var(--accent-cyan);
 }
 
+.combo-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px;
+}
+
+.combo-vol-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.combo-vol-slider {
+  flex: 1;
+  height: 4px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.combo-vol-val {
+  min-width: 34px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  color: #cfd8f2;
+}
+
 .secondary-actions {
   display: flex;
   gap: 8px;
@@ -1178,6 +1209,24 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--accent-gold);
+}
+
+.pause-card {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pause-title {
+  margin: -4px 0 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.pause-actions {
+  margin-top: -2px;
 }
 
 /* Lite / High-FPS Mode CSS Simplifications */

@@ -35,6 +35,7 @@
       suddenDeathEarlyRelease: true,
       globalSpeedScale: 1.0,
       tileHeightScale: 1.0,
+      tileSfxVolume: 1.0,
       vfxVolume: 0.78,
       overdriveStep: 0.10,
       tutorialEnabled: true,
@@ -77,8 +78,16 @@
   const hudLives = document.getElementById('hud-lives');
   const hudHearts = hudLives ? Array.from(hudLives.querySelectorAll('.life-heart')) : [];
   const damageVignette = document.getElementById('damage-vignette');
+  const hudPauseBtn = document.getElementById('hud-pause-btn');
   const hudExitBtn = document.getElementById('hud-exit-btn');
   const hudMuteBtn = document.getElementById('hud-mute-btn');
+  const screenPause = document.getElementById('screen-pause');
+  const pauseStageTitle = document.getElementById('pause-stage-title');
+  const pauseComboVolSlider = document.getElementById('pause-combo-vol-slider');
+  const pauseComboVolVal = document.getElementById('pause-combo-vol-val');
+  const pauseResumeBtn = document.getElementById('pause-resume-btn');
+  const pauseRestartBtn = document.getElementById('pause-restart-btn');
+  const pauseLobbyBtn = document.getElementById('pause-lobby-btn');
   const tutorialTip = document.getElementById('tutorial-tip');
   const announceBanner = document.getElementById('announce-banner');
 
@@ -110,6 +119,8 @@
   const lobbyStatusMsg = document.getElementById('lobby-status-msg');
   const lobbyLiteBtn = document.getElementById('lobby-lite-btn');
   const lobbyMuteBtn = document.getElementById('lobby-mute-btn');
+  const comboVolSlider = document.getElementById('combo-vol-slider');
+  const comboVolVal = document.getElementById('combo-vol-val');
   const startRunBtn = document.getElementById('start-run-btn');
   const tutorialBtn = document.getElementById('tutorial-btn');
   const editorLinkBtn = document.getElementById('editor-link-btn');
@@ -156,6 +167,7 @@
   // Per-stage device-persisted Tournament Progression
   const STORAGE_TOURNAMENT_KEY = 'beatline_tournament_v1';
   let stageBestScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  let overdriveBonus = 0;
   let unlockedStages = [1];
   let selectedTournamentStage = 1;
   let stageScore = 0;
@@ -170,6 +182,7 @@
       localStorage.setItem(STORAGE_TOURNAMENT_KEY, JSON.stringify({
         resetEpoch: lastResetEpoch,
         stageBestScores,
+        overdriveBonus,
         unlockedStages,
         selectedStage: selectedTournamentStage
       }));
@@ -191,6 +204,9 @@
           stageBestScores[s] = Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
         }
       }
+      if (typeof parsed.overdriveBonus === 'number' && Number.isFinite(parsed.overdriveBonus) && parsed.overdriveBonus >= 0) {
+        overdriveBonus = Math.floor(parsed.overdriveBonus);
+      }
       if (Array.isArray(parsed.unlockedStages) && parsed.unlockedStages.length > 0) {
         const clean = parsed.unlockedStages
           .map((n) => Number(n))
@@ -205,7 +221,7 @@
       } else {
         selectedTournamentStage = unlockedStages[unlockedStages.length - 1] || 1;
       }
-      bestScore = sumStageScores(stageBestScores);
+      bestScore = sumStageScores(stageBestScores) + overdriveBonus;
       if (lobbyBest) lobbyBest.textContent = bestScore.toLocaleString();
     } catch (_) {}
   }
@@ -214,6 +230,7 @@
     lastResetEpoch = newEpoch;
     const first = getEnabledStandardStages()[0] || 1;
     stageBestScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    overdriveBonus = 0;
     unlockedStages = [first];
     selectedTournamentStage = first;
     bestScore = 0;
@@ -236,16 +253,16 @@
     if (isTutorial || isDraftTest) return;
     const stg = currentStage;
     if (stg >= 1 && stg <= 4) {
-      if (stageScore > (stageBestScores[stg] || 0)) {
+      if (speedMultiplier <= 1.001 && stageScore > (stageBestScores[stg] || 0)) {
         stageBestScores[stg] = stageScore;
       }
-      bestScore = Math.max(bestScore, sumStageScores(stageBestScores));
+      bestScore = Math.max(bestScore, sumStageScores(stageBestScores) + overdriveBonus);
       if (lobbyBest) lobbyBest.textContent = bestScore.toLocaleString();
       saveTournamentProgressToDevice();
     }
   }
 
-  function syncFromServerProgress(serverStageScores, serverUnlocked, serverBestScore) {
+  function syncFromServerProgress(serverStageScores, serverUnlocked, serverBestScore, serverOverdriveBonus) {
     if (serverStageScores && typeof serverStageScores === 'object') {
       for (const s of [1, 2, 3, 4]) {
         const sv = Number(serverStageScores[s] || 0);
@@ -253,6 +270,9 @@
           stageBestScores[s] = Math.max(stageBestScores[s] || 0, Math.floor(sv));
         }
       }
+    }
+    if (typeof serverOverdriveBonus === 'number' && Number.isFinite(serverOverdriveBonus) && serverOverdriveBonus >= 0) {
+      overdriveBonus = Math.max(overdriveBonus, Math.floor(serverOverdriveBonus));
     }
     if (Array.isArray(serverUnlocked) && serverUnlocked.length > 0) {
       const merged = new Set(unlockedStages);
@@ -265,7 +285,7 @@
     if (!unlockedStages.includes(selectedTournamentStage)) {
       selectedTournamentStage = unlockedStages[unlockedStages.length - 1] || 1;
     }
-    bestScore = Math.max(sumStageScores(stageBestScores), Number(serverBestScore || 0));
+    bestScore = Math.max(sumStageScores(stageBestScores) + overdriveBonus, Number(serverBestScore || 0));
     if (lobbyBest) lobbyBest.textContent = bestScore.toLocaleString();
     if (resultBest) resultBest.textContent = bestScore.toLocaleString();
     saveTournamentProgressToDevice();
@@ -299,6 +319,73 @@
   let ws = null;
   let wsConnected = false;
   let reconnectTimer = null;
+  let barajSpectatorsActive = false;
+  let lastBarajSyncAt = 0;
+  let lastBarajLanesMask = -1;
+  let currentStageSeed = 1;
+
+  function makeSeededRng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shouldStreamBarajTelemetry() {
+    return !isTutorial && !isDraftTest && (barajSpectatorsActive || serverGameState.tieBreakerMode);
+  }
+
+  function getPressedLanesMask() {
+    return (laneActivePointers[0].size > 0 ? 1 : 0) |
+      (laneActivePointers[1].size > 0 ? 2 : 0) |
+      (laneActivePointers[2].size > 0 ? 4 : 0) |
+      (laneActivePointers[3].size > 0 ? 8 : 0);
+  }
+
+  function emitBarajEvent(action, lane = 0, tier = '', noteIndex = -1) {
+    if (!shouldStreamBarajTelemetry()) return;
+    const payload = {
+      type: 'baraj_event',
+      stage: currentStage,
+      songTime: Math.round(songTime * 1000) / 1000,
+      speed: speedMultiplier,
+      lane,
+      action,
+      tier,
+      noteIndex,
+      score: stageScore,
+      combo,
+      lives
+    };
+    if (action === 'start') {
+      payload.seed = currentStageSeed;
+    }
+    sendWs(payload);
+  }
+
+  function emitBarajSync(nowPerf, forceOnLaneChange = false) {
+    if (!shouldStreamBarajTelemetry()) return;
+    const mask = getPressedLanesMask();
+    const laneChanged = forceOnLaneChange && mask !== lastBarajLanesMask;
+    if (!laneChanged && nowPerf - lastBarajSyncAt < 160) return;
+    if (laneChanged && nowPerf - lastBarajSyncAt < 45) return;
+    lastBarajSyncAt = nowPerf;
+    lastBarajLanesMask = mask;
+    sendWs({
+      type: 'baraj_sync',
+      stage: currentStage,
+      songTime: Math.round(songTime * 1000) / 1000,
+      speed: speedMultiplier,
+      lanes: mask,
+      score: stageScore,
+      combo,
+      lives,
+      progress: totalSongNotes > 0 ? Math.round((hitNotesCount / totalSongNotes) * 1000) / 1000 : 0
+    });
+  }
 
   let serverGameState = {
     timerStatus: 'idle',
@@ -332,6 +419,7 @@
   const bgCtx = bgCanvas.getContext('2d', { alpha: false });
   const laneFlashGrads = [null, null, null, null];
   const tileSprites = [null, null, null, null];
+  const holdHeadSprites = [null, null, null, null];
   let clapTileSprite = null;
   let stripeZoneSprite = null;
   let stripeZoneHalfH = 60;
@@ -398,6 +486,8 @@
   let draftBeatmap = null;
   let selectedFreePlayStage = 1;
   let stageReady = false;
+  let runPaused = false;
+  let pausedSongTime = 0;
 
   // Check if launched from /editor "Test Chart" button
   try {
@@ -681,6 +771,8 @@
     }
 
     if (liteMode) screenShakeTimer = 0;
+    const approxLane = typeof xPos === 'number' ? Math.min(3, Math.max(0, Math.floor((xPos / Math.max(1, cssWidth)) * 4))) : 0;
+    emitBarajEvent('life_lost', approxLane);
     audio.playSfx('life_lost');
     triggerHaptic([22, 30, 26]);
     return false;
@@ -731,6 +823,9 @@
       : liveConfig.rules.vfxVolume;
     if (typeof vfxVol === 'number') {
       audio.setVfxVolume(vfxVol);
+    }
+    if (liveConfig.rules && typeof liveConfig.rules.tileSfxVolume === 'number') {
+      audio.setTileSfxVolume(liveConfig.rules.tileSfxVolume);
     }
     if (currentSong) {
       updateStageTileGeometry(true);
@@ -933,10 +1028,11 @@
     }
   }
 
-  function assignNonOverlappingOffsets(tileList, approachTime) {
+  function assignNonOverlappingOffsets(tileList, approachTime, seed) {
     if (!tileList.length) return;
+    const rng = typeof seed === 'number' ? makeSeededRng(seed) : Math.random;
     const pxPerSec = beatLineY / approachTime;
-    tileList[0].stripeOffset = 0.2 + Math.random() * 0.6;
+    tileList[0].stripeOffset = 0.2 + rng() * 0.6;
 
     for (let i = 1; i < tileList.length; i += 1) {
       const prevEnd = tileList[i - 1].time + (tileList[i - 1].hold || 0);
@@ -944,7 +1040,7 @@
       const slack = (deltaPx - LEVEL_GAP_PX) / tileHeight - 1;
       const lo = Math.max(0.2, tileList[i - 1].stripeOffset - slack);
       const safeLo = Math.min(0.8, lo);
-      tileList[i].stripeOffset = safeLo + Math.random() * (0.8 - safeLo);
+      tileList[i].stripeOffset = safeLo + rng() * (0.8 - safeLo);
     }
   }
 
@@ -999,9 +1095,28 @@
     cachedTilePadX = Math.max(5, Math.round(laneW * 0.08));
     cachedTileW = Math.max(16, laneW - cachedTilePadX * 2);
 
+    const HOLD_BG_TINTS = ['#0b2426', '#0d1f33', '#291026', '#251c0d'];
     for (let l = 0; l < 4; l += 1) {
       const col = LANE_COLORS[l];
       tileSprites[l] = buildSingleTileSprite('#151d36', `${col}26`, col, 2);
+
+      // Per-lane Hold Head sprite (lane-colored border + tinted body + lane-colored ▲ HOLD pill)
+      const hc = buildSingleTileSprite(HOLD_BG_TINTS[l], `${col}40`, col, 2.6);
+      const hctx = hc.getContext('2d');
+      const pad = TILE_SPRITE_PAD;
+      const pillW = Math.min(cachedTileW - 10, 56);
+      const pillH = 16;
+      const px = pad + (cachedTileW - pillW) * 0.5;
+      const py = pad + 5;
+      hctx.fillStyle = col;
+      drawRoundedRectPath(hctx, px, py, pillW, pillH, 6);
+      hctx.fill();
+      hctx.fillStyle = l === 2 ? '#ffffff' : '#070a12';
+      hctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      hctx.textAlign = 'center';
+      hctx.textBaseline = 'middle';
+      hctx.fillText('▲ HOLD', pad + cachedTileW * 0.5, py + pillH * 0.5 + 0.5);
+      holdHeadSprites[l] = hc;
     }
     clapTileSprite = buildSingleTileSprite('#24183d', '#ff2e9338', '#ff2e93', 2.5);
 
@@ -1038,14 +1153,30 @@
     sctx.lineWidth = 1;
     sctx.stroke();
 
-    // Gold sweet-spot stripe + white core + side notches
+    // Suggestive Target Line: glowing gold-white alignment bar framed by inward-pointing arrows (▸ ━━━ ◂)
+    sctx.fillStyle = 'rgba(255, 209, 102, 0.32)';
+    sctx.fillRect(ox + 2, cy - 5.5, tw - 4, 11);
     sctx.fillStyle = '#ffd166';
-    sctx.fillRect(ox + 2, cy - 3.5, tw - 4, 7);
+    sctx.fillRect(ox + 6, cy - 2.5, tw - 12, 5);
     sctx.fillStyle = '#ffffff';
-    sctx.fillRect(ox + 4, cy - 1, tw - 8, 2);
-    sctx.fillStyle = '#ff2e93';
-    sctx.fillRect(ox - 2, cy - 5, 5, 10);
-    sctx.fillRect(ox + tw - 3, cy - 5, 5, 10);
+    sctx.fillRect(ox + 8, cy - 0.9, tw - 16, 1.8);
+
+    // Left inward aiming arrow (▸)
+    sctx.fillStyle = '#ffffff';
+    sctx.beginPath();
+    sctx.moveTo(ox + 1, cy - 5.5);
+    sctx.lineTo(ox + 9, cy);
+    sctx.lineTo(ox + 1, cy + 5.5);
+    sctx.closePath();
+    sctx.fill();
+
+    // Right inward aiming arrow (◂)
+    sctx.beginPath();
+    sctx.moveTo(ox + tw - 1, cy - 5.5);
+    sctx.lineTo(ox + tw - 9, cy);
+    sctx.lineTo(ox + tw - 1, cy + 5.5);
+    sctx.closePath();
+    sctx.fill();
 
     stripeZoneSprite = sc;
   }
@@ -1183,7 +1314,8 @@
       selectedTournamentStage = unlockedStages[unlockedStages.length - 1] || getEnabledStandardStages()[0] || 1;
     }
 
-    const allStages = [1, 2, 3, 4].filter((s) => {
+    const baseStages = serverGameState.tieBreakerMode ? [1, 2, 3, 4] : [1, 2, 3];
+    const allStages = baseStages.filter((s) => {
       const cfg = liveConfig.songs && liveConfig.songs[String(s)];
       return !cfg || cfg.enabled !== false;
     });
@@ -1417,13 +1549,34 @@
           lobbyNickname.textContent = msg.player.team
             ? `${msg.player.nickname} · ${msg.player.team}`
             : msg.player.nickname;
-          syncFromServerProgress(msg.player.stageBestScores, msg.player.unlockedStages, msg.player.bestScore);
+          syncFromServerProgress(msg.player.stageBestScores, msg.player.unlockedStages, msg.player.bestScore, msg.player.overdriveBonus);
         }
         if (msg.config) {
           applyLiveConfig(msg.config);
         }
+        if (typeof msg.barajSpectators === 'boolean') {
+          barajSpectatorsActive = msg.barajSpectators;
+        }
         if (uiScreen === 'join') {
           showScreen('lobby');
+        }
+      } else if (msg.type === 'baraj_spectator_state') {
+        barajSpectatorsActive = Boolean(msg.active);
+      } else if (msg.type === 'baraj_sync_start') {
+        if (nickname && !isDraftTest) {
+          const barajStage = Number(msg.stage) || 4;
+          barajSpectatorsActive = true;
+          serverGameState.tieBreakerMode = true;
+          selectedFreePlayStage = barajStage;
+          if (serverGameState.timerStatus !== 'running') {
+            serverGameState.timerStatus = 'running';
+          }
+          showAnnouncement('⚡ BARAJ ARENA — MEGALOVANIA!');
+          if (uiScreen === 'lobby' || uiScreen === 'result' || runActive) {
+            runActive = false;
+            stageReady = false;
+            startNewRun(barajStage);
+          }
         }
       } else if (msg.type === 'game_state' || msg.type === 'timer_sync') {
         applyServerGameState(msg.gameState);
@@ -1447,7 +1600,7 @@
         } else if (typeof msg.runScore === 'number') {
           resultScore.textContent = msg.runScore.toLocaleString();
         }
-        syncFromServerProgress(msg.stageBestScores, msg.unlockedStages, msg.bestScore);
+        syncFromServerProgress(msg.stageBestScores, msg.unlockedStages, msg.bestScore, msg.overdriveBonus);
         if (msg.rank && msg.totalPlayers) {
           resultRank.textContent = `#${msg.rank}/${msg.totalPlayers}`;
         }
@@ -1472,12 +1625,67 @@
   function showScreen(name) {
     uiScreen = name;
     bgNeedsStaticPaint = true;
+    if (name !== 'playing') {
+      runPaused = false;
+      if (screenPause) screenPause.classList.add('hidden');
+    }
     screenJoin.classList.toggle('hidden', name !== 'join');
     screenLobby.classList.toggle('hidden', name !== 'lobby');
     screenResult.classList.toggle('hidden', name !== 'result');
     hud.classList.toggle('hidden', name !== 'playing');
     hudExitBtn.classList.toggle('hidden', !(name === 'playing' && (isTutorial || isDraftTest || isFreePlayActive())));
     tutorialTip.classList.toggle('hidden', !(name === 'playing' && isTutorial));
+  }
+
+  function pauseRun() {
+    if (!runActive || !stageReady || runPaused || transitionBreather) return;
+    runPaused = true;
+    pausedSongTime = songTime;
+    audio.stopTrack();
+    for (let l = 0; l < 4; l += 1) laneActivePointers[l].clear();
+    pointerToLane.clear();
+    emitBarajEvent('pause', 0);
+    if (pauseStageTitle) {
+      const songCfg = liveConfig.songs && liveConfig.songs[String(currentStage)];
+      const title = (songCfg && songCfg.title) || (currentSong && currentSong.title) || `Stage ${currentStage}`;
+      pauseStageTitle.textContent = currentStage === 0 ? `TUT · ${title}` : `S${currentStage} · ${title}`;
+    }
+    if (screenPause) screenPause.classList.remove('hidden');
+  }
+
+  async function resumeRun() {
+    if (!runActive || !runPaused) return;
+    if (screenPause) screenPause.classList.add('hidden');
+
+    const ok = await runStartCountdown();
+    if (!ok || !runActive || !runPaused) return;
+
+    songTime = pausedSongTime;
+    runPaused = false;
+    emitBarajEvent('resume', 0);
+    if (currentSong && audio.hasCustomTrack(currentSong.audioKey)) {
+      if (audio.hasSampleAccurateTrack(currentSong.audioKey)) {
+        pendingTrackAudioKey = null;
+        audio.startTrack(currentSong.audioKey, songTime, speedMultiplier);
+      } else if (songTime < 0) {
+        pendingTrackAudioKey = currentSong.audioKey;
+      } else {
+        pendingTrackAudioKey = null;
+        audio.startTrack(currentSong.audioKey, songTime, speedMultiplier);
+      }
+    }
+    lastFramePerf = performance.now();
+  }
+
+  function exitPausedRunToLobby() {
+    runPaused = false;
+    if (screenPause) screenPause.classList.add('hidden');
+    if (!isTutorial && !isDraftTest && runActive) {
+      commitCurrentStageScore();
+      const finalHits = pendingHitEvents.splice(0, 40);
+      sendWs({ type: 'run_end', reason: 'aborted', finalHits });
+    }
+    exitTutorialToLobby();
   }
 
   // ==========================================================================
@@ -1520,6 +1728,8 @@
   function exitTutorialToLobby() {
     cancelCountdown();
     pendingTrackAudioKey = null;
+    runPaused = false;
+    if (screenPause) screenPause.classList.add('hidden');
     runActive = false;
     stageReady = false;
     isTutorial = false;
@@ -1535,8 +1745,8 @@
     syncUiWithGameState();
   }
 
-  async function startNewRun() {
-    const canStart = isDraftTest || isFreePlayActive() || (serverGameState.timerStatus === 'running' && getLiveRemainingMs() > 0);
+  async function startNewRun(forcedStage = null) {
+    const canStart = Boolean(forcedStage) || isDraftTest || isFreePlayActive() || (serverGameState.timerStatus === 'running' && getLiveRemainingMs() > 0);
     if (!canStart) {
       return;
     }
@@ -1567,15 +1777,17 @@
     requestWakeLock();
     speedMultiplier = 1.0;
 
-    if (isDraftTest && draftBeatmap) {
+    if (typeof forcedStage === 'number' && forcedStage >= 1 && forcedStage <= 4) {
+      currentStage = forcedStage;
+    } else if (isDraftTest && draftBeatmap) {
       currentStage = typeof draftBeatmap.stage === 'number' ? draftBeatmap.stage : 1;
+    } else if (serverGameState.tieBreakerMode) {
+      currentStage = 4;
     } else if (isFreePlayActive()) {
       if (selectedFreePlayStage === 0) {
         return startTutorialRun();
       }
       currentStage = selectedFreePlayStage;
-    } else if (serverGameState.tieBreakerMode) {
-      currentStage = 4;
     } else {
       const enabledStages = getEnabledStandardStages();
       if (unlockedStages.includes(selectedTournamentStage)) {
@@ -1614,9 +1826,11 @@
     updateComboUI();
     setHudProgress(0);
 
-    // Wait for MP3 track decode BEFORE countdown & songTime so audio & tiles lock sample-accurately
+    // Decode active song into a sample-accurate Web Audio buffer BEFORE countdown (0ms startup jitter!)
     if (audio.hasCustomTrack(map.audioKey)) {
       await audio.preloadAudioKey(map.audioKey);
+      if (!runActive || currentStage !== stage) return;
+      await audio.prepareTrack(map.audioKey);
       if (!runActive || currentStage !== stage) return;
     }
 
@@ -1653,7 +1867,8 @@
       holdTicksAwarded: 0
     }));
     const approachTime = getEffectiveApproachTime(map);
-    assignNonOverlappingOffsets(preparedTiles, approachTime);
+    currentStageSeed = ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) & 0x7fffffff) || 1;
+    assignNonOverlappingOffsets(preparedTiles, approachTime, currentStageSeed);
     tiles = preparedTiles;
     firstActiveTileIdx = 0;
 
@@ -1676,7 +1891,11 @@
     nextBackingIdx = 0;
 
     if (audio.hasCustomTrack(map.audioKey)) {
-      if (songTime < 0) {
+      if (audio.hasSampleAccurateTrack(map.audioKey)) {
+        // Schedule audio on the exact hardware sample matching initialSongTime (even negative lead-in!)
+        pendingTrackAudioKey = null;
+        audio.startTrack(map.audioKey, songTime, speedMultiplier);
+      } else if (songTime < 0) {
         pendingTrackAudioKey = map.audioKey;
       } else {
         pendingTrackAudioKey = null;
@@ -1688,6 +1907,8 @@
 
     stageReady = true;
     lastFramePerf = performance.now();
+    lastBarajSyncAt = 0;
+    emitBarajEvent('start', 0);
   }
 
   const pendingHitEvents = [];
@@ -1751,33 +1972,36 @@
     const curIdx = enabledStd.indexOf(currentStage);
     const stageTitleOf = (s) => (liveConfig.songs && liveConfig.songs[String(s)] && liveConfig.songs[String(s)].title) || `Stage ${s}`;
 
+    const wasOverdrive = speedMultiplier > 1.001;
     let nextStage = 4;
     let nextBannerTitle = '';
     if (serverGameState.tieBreakerMode) {
       nextStage = 4;
       speedMultiplier = Math.min(1.40, speedMultiplier + overdriveStep);
-      stageBannerKicker.textContent = 'BARAJ CLEARED!';
+      stageBannerKicker.textContent = 'BARAJ OVERDRIVE · 1 LIFE!';
       nextBannerTitle = `Overdrive ${stageTitleOf(4)} (+${Math.round(overdriveStep * 100)}% Speed)`;
     } else if (curIdx !== -1 && curIdx + 1 < enabledStd.length) {
       nextStage = enabledStd[curIdx + 1];
-      stageBannerKicker.textContent = 'STAGE CLEAR!';
-      nextBannerTitle = `Stage ${nextStage}: ${stageTitleOf(nextStage)}`;
-    } else if (currentStage !== 4 && (!liveConfig.songs['4'] || liveConfig.songs['4'].enabled !== false)) {
-      nextStage = 4;
-      stageBannerKicker.textContent = 'TRIAL CLEARED!';
-      nextBannerTitle = `Bonus Stage 4: ${stageTitleOf(4)}!`;
+      stageBannerKicker.textContent = wasOverdrive ? 'OVERDRIVE CLEAR · 1 LIFE!' : 'STAGE CLEAR!';
+      nextBannerTitle = wasOverdrive
+        ? `Overdrive S${nextStage}: ${stageTitleOf(nextStage)}`
+        : `Stage ${nextStage}: ${stageTitleOf(nextStage)}`;
     } else {
-      nextStage = currentStage === 4 ? 4 : enabledStd[0];
+      nextStage = enabledStd[0];
       speedMultiplier = Math.min(1.40, speedMultiplier + overdriveStep);
-      stageBannerKicker.textContent = 'ALL SONGS CLEARED!';
-      nextBannerTitle = `Overdrive Stage ${nextStage} (+${Math.round(overdriveStep * 100)}% Speed)`;
+      stageBannerKicker.textContent = 'ALL 3 CLEARED · OVERDRIVE (1 LIFE!)';
+      nextBannerTitle = `Overdrive Stage ${nextStage} (+${Math.round(overdriveStep * 100)}% Speed · Bonus Pts!)`;
     }
 
     stageBannerTitle.textContent = nextBannerTitle;
     stageBanner.classList.remove('hidden');
 
-    // Bonus +1 life recovery on stage clear if below max lives!
-    if (lives < MAX_LIVES) {
+    // Overdrive = 1-Heart Sudden Death! Normal progression recovers +1 life up to MAX_LIVES.
+    if (speedMultiplier > 1.001) {
+      lives = 1;
+      renderLivesUI();
+      addFloatingText(cssWidth * 0.5, beatLineY - 60, '⚡ OVERDRIVE · 1 HEART!', '#ff2e93', 1.0);
+    } else if (lives < MAX_LIVES) {
       const healedIdx = lives;
       lives += 1;
       renderLivesUI(healedIdx, 'healing');
@@ -1786,6 +2010,7 @@
     }
 
     // Save completed stage score to device & unlock the next stage immediately!
+    emitBarajEvent('stage_clear', 0);
     commitCurrentStageScore();
     unlockStageLocal(nextStage);
     selectedTournamentStage = nextStage;
@@ -1822,6 +2047,7 @@
 
     if (!isTutorial && !isDraftTest) {
       // Save current stage's score at the point of death without resetting other stages
+      emitBarajEvent('eliminated', 0);
       commitCurrentStageScore();
       selectedTournamentStage = currentStage;
       saveTournamentProgressToDevice();
@@ -1939,6 +2165,9 @@
     const bonus = (fullFinish ? fullBonus : Math.round(fullBonus * 0.67)) * mult;
     runScore += bonus;
     stageScore += bonus;
+    if (speedMultiplier > 1.001 && !isTutorial && !isDraftTest) {
+      overdriveBonus += bonus;
+    }
     audio.playSfx('hold_complete');
     triggerHaptic(11);
     beatLinePulse = 1.0;
@@ -1952,6 +2181,7 @@
 
     setHudScore(stageScore);
     setHudProgress(hitNotesCount / Math.max(1, totalSongNotes));
+    emitBarajEvent('hold_end', tile.lane, 'perfect', tile.id);
     queueHitEvent({
       kind: 'hold_complete',
       noteIndex: tile.id,
@@ -2036,7 +2266,7 @@
   }
 
   function handleLaneTap(lane, tapX, tapY, pointerId) {
-    if (!runActive || !currentSong || !stageReady) return;
+    if (!runActive || !currentSong || !stageReady || runPaused) return;
 
     laneFlash[lane] = 1.0;
     if (transitionBreather) return;
@@ -2077,6 +2307,7 @@
         life: 0.38,
         maxLife: 0.38
       };
+      emitBarajEvent('empty', lane);
       if (liveConfig.rules.suddenDeathEmptyLane !== false) {
         handleMistake('Tapped an empty lane!', lane * laneW + laneW / 2, tapY - 14);
       } else {
@@ -2111,6 +2342,9 @@
     const awardedPts = pts * mult;
     runScore += awardedPts;
     stageScore += awardedPts;
+    if (speedMultiplier > 1.001 && !isTutorial && !isDraftTest) {
+      overdriveBonus += awardedPts;
+    }
     if (combo > maxCombo) maxCombo = combo;
     queueHitEvent({
       kind: 'tap',
@@ -2164,6 +2398,7 @@
       candidate.holdTicksAwarded = 0;
       setHudScore(stageScore);
       updateComboUI();
+      emitBarajEvent('hold_start', hitLane, tier, candidate.id);
       sendProgress(false);
       return;
     }
@@ -2174,6 +2409,7 @@
     setHudScore(stageScore);
     updateComboUI();
     setHudProgress(hitNotesCount / Math.max(1, totalSongNotes));
+    emitBarajEvent('hit', hitLane, tier, candidate.id);
 
     sendProgress(false);
 
@@ -2279,9 +2515,15 @@
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && runActive && uiScreen === 'playing' && stageReady) {
+      e.preventDefault();
+      if (runPaused) resumeRun();
+      else pauseRun();
+      return;
+    }
     const lane = getLaneFromKeyEvent(e);
     if (lane === -1) return;
-    if (!runActive || uiScreen !== 'playing') return;
+    if (!runActive || uiScreen !== 'playing' || runPaused) return;
 
     e.preventDefault();
     if (heldKeyLanes.has(lane)) return;
@@ -2363,8 +2605,9 @@
 
     const pxPerSec = currentSong ? (beatLineY / getEffectiveApproachTime(currentSong)) : 600;
 
-    // Update gameplay clock & backing events (locked to Web Audio track clock when MP3 plays)
-    if (runActive && currentSong && stageReady && !transitionBreather) {
+    // Update gameplay clock & backing events (sample-accurate hardware audio clock — 100% constant tile velocity!)
+    if (runActive && currentSong && stageReady && !transitionBreather && !runPaused) {
+      const prevSongTime = songTime;
       if (pendingTrackAudioKey) {
         songTime += dt * speedMultiplier;
         if (songTime >= 0) {
@@ -2372,12 +2615,26 @@
           pendingTrackAudioKey = null;
           audio.startTrack(keyToStart, Math.max(0, songTime), speedMultiplier);
         }
-      } else {
+      } else if (audio.hasSampleAccurateTrack(currentSong.audioKey)) {
         const trackTime = audio.getTrackTime();
         if (trackTime !== null) {
-          songTime = trackTime;
+          songTime = Math.max(prevSongTime, trackTime);
         } else {
           songTime += dt * speedMultiplier;
+        }
+      } else {
+        songTime += dt * speedMultiplier;
+        const trackTime = audio.getTrackTime();
+        if (trackTime !== null && trackTime > 0.015) {
+          const drift = trackTime - songTime;
+          if (drift > 0.45) {
+            songTime = trackTime;
+          } else if (drift > 0.018) {
+            songTime += drift * Math.min(1, dt * 6.0);
+          } else if (drift < -0.018) {
+            const eased = songTime + drift * Math.min(1, dt * 4.5);
+            songTime = Math.max(prevSongTime + dt * speedMultiplier * 0.55, eased);
+          }
         }
       }
 
@@ -2403,6 +2660,8 @@
         firstActiveTileIdx += 1;
       }
 
+      emitBarajSync(nowPerf, true);
+
       // Update active hold tiles & check bottom-edge miss for unpressed tiles
       for (let i = firstActiveTileIdx; i < tiles.length; i += 1) {
         const t = tiles[i];
@@ -2416,8 +2675,12 @@
           const expectedTicks = Math.floor(elapsedHold / 0.12);
           while (t.holdTicksAwarded < expectedTicks && t.holdTicksAwarded < 20) {
             t.holdTicksAwarded += 1;
-            runScore += liveConfig.scoring.holdTickPoints;
-            stageScore += liveConfig.scoring.holdTickPoints;
+            const tickPts = liveConfig.scoring.holdTickPoints;
+            runScore += tickPts;
+            stageScore += tickPts;
+            if (speedMultiplier > 1.001 && !isTutorial && !isDraftTest) {
+              overdriveBonus += tickPts;
+            }
             setHudScore(stageScore);
             beatLinePulse = Math.max(beatLinePulse, 0.35);
             audio.playSfx('hold_tick');
@@ -2447,6 +2710,7 @@
               life: 0.38,
               maxLife: 0.38
             };
+            emitBarajEvent('miss', t.lane, '', t.id);
             const laneW = cssWidth / 4;
             const died = handleMistake('Missed a tile!', t.lane * laneW + laneW / 2, cssHeight - 50);
             if (died) break;
@@ -2633,34 +2897,60 @@
         const laneColor = LANE_COLORS[t.lane];
 
         if (t.hold > 0) {
-          // Hold Pillar (zero per-frame gradients — crisp flat fills + center energy rail)
-          const drawBottom = t.holding ? Math.min(headBottom, beatLineY) : headBottom;
-          const pillarHeight = Math.max(12, drawBottom - topY);
+          // Lane-distinct Hold Tile: narrow centered lane-colored ribbon + upward chevrons + bright release cap
+          const beamW = Math.max(18, Math.round(tileW * 0.48));
+          const beamX = x + (tileW - beamW) * 0.5;
+          const beamCx = x + tileW * 0.5;
+          const drawBottom = t.holding ? Math.min(headBottom, beatLineY) : (headTop + 10);
+          const ribbonTop = Math.min(topY, drawBottom - 8);
+          const ribbonH = Math.max(8, drawBottom - ribbonTop);
 
-          ctx.fillStyle = t.holding ? 'rgba(255, 209, 102, 0.42)' : 'rgba(21, 29, 54, 0.88)';
-          ctx.fillRect(x, topY, tileW, pillarHeight);
-          ctx.strokeStyle = t.holding ? '#ffd166' : laneColor;
-          ctx.lineWidth = t.holding ? 2.5 : 2;
-          ctx.strokeRect(x + 1, topY + 1, tileW - 2, pillarHeight - 2);
-
-          // Center guide rail + top release cap
-          ctx.fillStyle = t.holding ? '#ffffff' : `${laneColor}99`;
-          ctx.fillRect(x + tileW * 0.5 - 3, topY + 10, 6, Math.max(4, pillarHeight - 20));
+          // 1. Narrow glowing lane-colored ribbon body + side rails + inner white core
+          ctx.fillStyle = t.holding ? `${laneColor}aa` : `${laneColor}44`;
+          ctx.fillRect(beamX, ribbonTop, beamW, ribbonH);
           ctx.fillStyle = t.holding ? '#ffffff' : laneColor;
-          ctx.fillRect(x + 8, topY + 4, tileW - 16, 5);
+          ctx.fillRect(beamX, ribbonTop, 2.5, ribbonH);
+          ctx.fillRect(beamX + beamW - 2.5, ribbonTop, 2.5, ribbonH);
+          ctx.fillStyle = t.holding ? '#ffffff' : 'rgba(255, 255, 255, 0.72)';
+          const coreW = t.holding ? 6 : 3.5;
+          ctx.fillRect(beamCx - coreW * 0.5, ribbonTop + 6, coreW, Math.max(2, ribbonH - 10));
+
+          // 2. Stacked upward chevrons (▲) pointing toward the release cap (single batched path)
+          const chevStart = drawBottom - 16;
+          const chevEnd = ribbonTop + 18;
+          if (chevStart >= chevEnd) {
+            const chevHalfW = Math.max(5, Math.round(beamW * 0.28));
+            ctx.beginPath();
+            for (let cy = chevStart; cy >= chevEnd; cy -= 28) {
+              ctx.moveTo(beamCx - chevHalfW, cy + 5);
+              ctx.lineTo(beamCx, cy - 3);
+              ctx.lineTo(beamCx + chevHalfW, cy + 5);
+            }
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = t.holding ? 2.8 : 2.1;
+            ctx.stroke();
+          }
+
+          // 3. Bright top release cap pill (lane-colored with white core!)
+          const capW = Math.min(tileW - 4, Math.round(beamW * 1.3));
+          const capX = beamCx - capW * 0.5;
+          ctx.fillStyle = t.holding ? '#ffffff' : laneColor;
+          ctx.fillRect(capX, ribbonTop - 3, capW, 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(capX + 4, ribbonTop, capW - 8, 4);
 
           if (!t.holding) {
-            ctx.drawImage(tileSprites[t.lane], x - TILE_SPRITE_PAD, headTop - TILE_SPRITE_PAD, spriteDrawW, spriteDrawH);
+            // 4. Dedicated lane-colored HOLD head sprite + aiming target stripe
+            ctx.drawImage(holdHeadSprites[t.lane] || tileSprites[t.lane], x - TILE_SPRITE_PAD, headTop - TILE_SPRITE_PAD, spriteDrawW, spriteDrawH);
             ctx.drawImage(stripeZoneSprite, x - STRIPE_SPRITE_PAD_X, stripeY - stripeZoneHalfH, stripeDrawW, stripeDrawH);
-            if (holdPx > 26) {
-              ctx.fillStyle = '#ffffff';
-              ctx.font = '900 11px -apple-system, BlinkMacSystemFont, sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText('▲ HOLD', x + tileW * 0.5, headTop - 8);
-            }
           } else {
-            ctx.fillStyle = '#ffd166';
-            ctx.fillRect(x - 2, beatLineY - 5, tileW + 4, 10);
+            // 5. Tactile active-hold Beat Line energy anchor in lane color + white core
+            ctx.fillStyle = `${laneColor}66`;
+            ctx.fillRect(x - 4, beatLineY - 11, tileW + 8, 22);
+            ctx.fillStyle = laneColor;
+            ctx.fillRect(x - 2, beatLineY - 6, tileW + 4, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 4, beatLineY - 2, tileW - 8, 4);
           }
           continue;
         }
@@ -2842,6 +3132,31 @@
     exitTutorialToLobby();
   });
 
+  if (hudPauseBtn) {
+    hudPauseBtn.addEventListener('click', () => {
+      if (runPaused) resumeRun();
+      else pauseRun();
+    });
+  }
+  if (pauseResumeBtn) {
+    pauseResumeBtn.addEventListener('click', () => {
+      resumeRun();
+    });
+  }
+  if (pauseRestartBtn) {
+    pauseRestartBtn.addEventListener('click', () => {
+      runPaused = false;
+      if (screenPause) screenPause.classList.add('hidden');
+      if (isTutorial) startTutorialRun();
+      else startNewRun();
+    });
+  }
+  if (pauseLobbyBtn) {
+    pauseLobbyBtn.addEventListener('click', () => {
+      exitPausedRunToLobby();
+    });
+  }
+
   restartRunBtn.addEventListener('click', () => {
     if (performance.now() - resultShownAt < RESTART_GUARD_MS) return;
     if (isTutorial) {
@@ -2868,6 +3183,33 @@
   if (lobbyLiteBtn) {
     lobbyLiteBtn.addEventListener('click', () => {
       setLiteMode(!liteMode);
+    });
+  }
+
+  function applySavedComboVolume(pctVal) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(pctVal))));
+    const safePct = Number.isFinite(pct) ? pct : 100;
+    audio.setUserVfxVolume(safePct / 100);
+    if (comboVolSlider) comboVolSlider.value = String(safePct);
+    if (comboVolVal) comboVolVal.textContent = `${safePct}%`;
+    if (pauseComboVolSlider) pauseComboVolSlider.value = String(safePct);
+    if (pauseComboVolVal) pauseComboVolVal.textContent = `${safePct}%`;
+  }
+
+  const savedComboVol = localStorage.getItem('beatline_combo_vol');
+  applySavedComboVolume(savedComboVol !== null ? savedComboVol : 100);
+  if (comboVolSlider) {
+    comboVolSlider.addEventListener('input', () => {
+      const pct = Number(comboVolSlider.value);
+      localStorage.setItem('beatline_combo_vol', String(pct));
+      applySavedComboVolume(pct);
+    });
+  }
+  if (pauseComboVolSlider) {
+    pauseComboVolSlider.addEventListener('input', () => {
+      const pct = Number(pauseComboVolSlider.value);
+      localStorage.setItem('beatline_combo_vol', String(pct));
+      applySavedComboVolume(pct);
     });
   }
 
