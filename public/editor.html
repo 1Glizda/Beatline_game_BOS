@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>BeatLine — Beatmap Editor Portal</title>
+  <title>BeatLine · Beatmap Editor Portal</title>
   <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/tactile.css">
 </head>
 <body>
   <!-- Toast Feedback -->
@@ -39,7 +40,7 @@
       </label>
       <div class="btn-row">
         <button id="submit-cancel-btn" class="btn" type="button">Cancel</button>
-        <button class="btn primary" type="submit">📤 Submit Chart</button>
+        <button class="btn primary" type="submit">Submit Chart</button>
       </div>
     </form>
   </div>
@@ -53,9 +54,9 @@
         <h1 class="studio-title">BeatLine <span>Editor</span></h1>
         <select id="song-select" class="select-input" aria-label="Select Song">
           <option value="song0_tutorial">TUT · OIIA Cat (Tutorial)</option>
-          <option value="song1_children" selected>S1 · Children — Robert Miles</option>
-          <option value="song2_billie_jean">S2 · Billie Jean — Michael Jackson</option>
-          <option value="song3_avy_2009">S3 · Instrumentala Criminala 2009 — Avy</option>
+          <option value="song1_children" selected>S1 · Children · Robert Miles</option>
+          <option value="song2_billie_jean">S2 · Billie Jean · Michael Jackson</option>
+          <option value="song3_avy_2009">S3 · Instrumentala Criminala 2009 · Avy</option>
           <option value="song4_megalovania">S4 · Megalovania (Baraj)</option>
         </select>
         <label class="inline-lbl">Author
@@ -66,15 +67,15 @@
       </div>
 
       <div class="top-right">
-        <button id="btn-m-play" class="btn primary mobile-only" type="button" aria-label="Play or Pause">▶</button>
-        <button id="btn-test-chart" class="btn accent" type="button">▶ Test</button>
-        <button id="btn-submit-chart" class="btn primary" type="button">📤 Submit</button>
-        <button id="btn-toggle-subs" class="btn" type="button">📋 Subs (0)</button>
-        <button id="btn-toggle-more" class="btn sm mobile-only" type="button">⚙ Tools</button>
-        <button id="btn-menu" class="btn mobile-only" type="button" aria-label="Menu">☰</button>
-        <button id="btn-save-server" class="btn sm desktop-extra" type="button" title="Host-only: overwrite official song directly">💾 Save Official</button>
+        <button id="btn-m-play" class="btn primary mobile-only" type="button" aria-label="Play or Pause"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 13 8-13 8V4z"/></svg></button>
+        <button id="btn-test-chart" class="btn accent" type="button">Test</button>
+        <button id="btn-submit-chart" class="btn primary" type="button">Submit</button>
+        <button id="btn-toggle-subs" class="btn" type="button">Subs (0)</button>
+        <button id="btn-toggle-more" class="btn sm mobile-only" type="button">Tools</button>
+        <button id="btn-menu" class="btn mobile-only" type="button" aria-label="Menu"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button id="btn-save-server" class="btn sm desktop-extra" type="button" title="Host-only: overwrite official song directly">Save Official</button>
         <button id="btn-export-json" class="btn sm desktop-extra" type="button">⬇ Export</button>
-        <button id="btn-import-json" class="btn sm desktop-extra" type="button">⬆ Import</button>
+        <button id="btn-import-json" class="btn sm desktop-extra" type="button">Import</button>
         <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
       </div>
     </header>
@@ -82,8 +83,8 @@
     <!-- Primary Transport & Quick Tool Bar (Always Visible) -->
     <section class="toolbar toolbar-primary">
       <div class="tool-group">
-        <button id="btn-play" class="btn primary" type="button">▶ Play</button>
-        <button id="btn-start" class="btn" type="button" title="Jump to Start">⏮</button>
+        <button id="btn-play" class="btn primary" type="button">Play</button>
+        <button id="btn-start" class="btn" type="button" title="Jump to Start" aria-label="Jump to Start"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20 9 12l10-8v16zM5 19V5"/></svg></button>
         <span id="time-readout" class="time-readout tabular">00:00.00 / 00:00.00</span>
         <select id="speed-select" class="select-sm" title="Playback Speed">
           <option value="0.5">0.5x</option>
@@ -94,22 +95,22 @@
 
       <!-- Intuitive Touch/Mouse Tool Switcher -->
       <div class="tool-group mode-pills" role="group" aria-label="Edit Tool">
-        <button class="btn sm tool-mode active" data-tool="edit" type="button">✏️ Edit</button>
+        <button class="btn sm tool-mode active" data-tool="edit" type="button">Edit</button>
         <button class="btn sm tool-mode" data-tool="select" type="button" title="Drag box to select multiple tiles (or Shift+Drag)">⬚ Select</button>
-        <button class="btn sm tool-mode" data-tool="pan" type="button">✋ Pan</button>
-        <button class="btn sm tool-mode" data-tool="erase" type="button">🗑 Erase</button>
+        <button class="btn sm tool-mode" data-tool="pan" type="button">Pan</button>
+        <button class="btn sm tool-mode" data-tool="erase" type="button">Erase</button>
       </div>
 
       <div class="tool-group">
-        <button id="btn-copy-sel" class="btn sm" type="button" title="Copy selected tiles (Cmd/Ctrl+C)">📋 Copy</button>
-        <button id="btn-paste-sel" class="btn sm" type="button" title="Paste at playhead (Cmd/Ctrl+V)">📌 Paste</button>
-        <button id="btn-del-sel" class="btn sm" type="button" title="Delete selected tiles (Del/Backspace)">🗑 Del</button>
-        <button id="btn-record" class="btn sm rec-btn" type="button">🎙 Tap-Record</button>
-        <button id="btn-hit-ticks" class="btn sm active" type="button">🔔 Ticks</button>
-        <button id="btn-metronome" class="btn sm" type="button">🥁 Metro</button>
+        <button id="btn-copy-sel" class="btn sm" type="button" title="Copy selected tiles (Cmd/Ctrl+C)">Copy</button>
+        <button id="btn-paste-sel" class="btn sm" type="button" title="Paste at playhead (Cmd/Ctrl+V)">Paste</button>
+        <button id="btn-del-sel" class="btn sm" type="button" title="Delete selected tiles (Del/Backspace)">Del</button>
+        <button id="btn-record" class="btn sm rec-btn" type="button">Tap-Record</button>
+        <button id="btn-hit-ticks" class="btn sm active" type="button">Ticks</button>
+        <button id="btn-metronome" class="btn sm" type="button">Metro</button>
         <button id="btn-undo" class="btn sm" type="button" title="Undo (Cmd/Ctrl+Z)">↩</button>
-        <span id="overlap-badge" class="status-pill ok">✓ 0</span>
-        <button id="btn-autofix" class="btn sm warn" type="button">✨ Fix</button>
+        <span id="overlap-badge" class="status-pill ok">0</span>
+        <button id="btn-autofix" class="btn sm warn" type="button">Fix</button>
       </div>
     </section>
 
@@ -118,7 +119,7 @@
       <div class="tool-group">
         <button id="btn-set-a" class="btn sm" type="button">Set A</button>
         <button id="btn-set-b" class="btn sm" type="button">Set B</button>
-        <button id="btn-loop" class="btn sm" type="button">🔁 Loop: OFF</button>
+        <button id="btn-loop" class="btn sm" type="button">Loop: OFF</button>
       </div>
 
       <div class="tool-group">
@@ -145,9 +146,9 @@
       </div>
 
       <div class="tool-group mobile-only">
-        <button id="btn-save-server-m" class="btn sm" type="button">💾 Save Official</button>
+        <button id="btn-save-server-m" class="btn sm" type="button">Save Official</button>
         <button id="btn-export-json-m" class="btn sm" type="button">⬇ Export</button>
-        <button id="btn-import-json-m" class="btn sm" type="button">⬆ Import</button>
+        <button id="btn-import-json-m" class="btn sm" type="button">Import</button>
       </div>
     </section>
 
@@ -174,7 +175,7 @@
           </div>
           <div class="btn-row">
             <button id="btn-refresh-subs" class="btn sm" type="button" title="Refresh">↻</button>
-            <button id="btn-close-subs" class="btn sm" type="button" title="Close">✕</button>
+            <button id="btn-close-subs" class="btn sm" type="button" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
         </div>
         <div id="submissions-list" class="subs-list">
@@ -187,24 +188,24 @@
     <section id="mobile-stage" class="mobile-stage" aria-label="Vertical chart editor">
       <canvas id="mobile-canvas"></canvas>
       <div id="m-time-pill" class="m-time-pill">00:00.00 / 00:00.00</div>
-      <div id="m-mode-hint" class="m-mode-hint">Press ▶, then tap or hold the lanes</div>
+      <div id="m-mode-hint" class="m-mode-hint">Press Play, then tap or hold the lanes</div>
       <div id="tile-pill" class="tile-pill hidden">
         <button id="pill-minus" class="pill-btn" type="button">−0.02s</button>
         <button id="pill-plus" class="pill-btn" type="button">+0.02s</button>
         <button id="pill-hold" class="pill-btn accent" type="button">→ Hold</button>
-        <button id="pill-delete" class="pill-btn danger" type="button" aria-label="Delete tile">🗑</button>
+        <button id="pill-delete" class="pill-btn danger" type="button" aria-label="Delete tile"></button>
       </div>
     </section>
 
     <!-- Thumb-reachable bottom dock -->
     <nav id="mobile-dock" class="mobile-dock" aria-label="Editor tools">
       <div class="seg" role="group" aria-label="Mode">
-        <button id="m-mode-record" class="seg-btn active" type="button">🎙 Record</button>
-        <button id="m-mode-tweak" class="seg-btn" type="button">✏️ Tweak</button>
+        <button id="m-mode-record" class="seg-btn active" type="button">Record</button>
+        <button id="m-mode-tweak" class="seg-btn" type="button">Tweak</button>
       </div>
       <button id="m-undo" class="dock-btn" type="button" aria-label="Undo">↩</button>
-      <button id="m-fix" class="dock-btn wide" type="button">✨ Fix</button>
-      <button id="m-subs" class="dock-btn" type="button" aria-label="Submissions">📋</button>
+      <button id="m-fix" class="dock-btn wide" type="button">Fix</button>
+      <button id="m-subs" class="dock-btn" type="button" aria-label="Submissions"></button>
     </nav>
 
     <!-- Slide-up menu sheet (all the less-used settings live here) -->
@@ -216,7 +217,7 @@
             <strong>Editor Menu</strong>
             <div id="ms-draft" class="sheet-sub">Official chart</div>
           </div>
-          <button id="ms-close" class="btn sm" type="button">✕ Close</button>
+          <button id="ms-close" class="btn sm" type="button">Close</button>
         </div>
 
         <div class="sheet-grid">
@@ -255,17 +256,17 @@
         <div class="sheet-row">
           <button id="ms-loop-a" class="btn" type="button">Set Loop A</button>
           <button id="ms-loop-b" class="btn" type="button">Set Loop B</button>
-          <button id="ms-loop" class="btn" type="button">🔁 Loop</button>
-          <button id="ms-metro" class="btn" type="button">🥁 Metronome</button>
-          <button id="ms-ticks" class="btn active" type="button">🔔 Hit Ticks</button>
+          <button id="ms-loop" class="btn" type="button">Loop</button>
+          <button id="ms-metro" class="btn" type="button">Metronome</button>
+          <button id="ms-ticks" class="btn active" type="button">Hit Ticks</button>
         </div>
 
         <div class="sheet-row">
-          <button id="ms-save" class="btn" type="button">💾 Save Official</button>
+          <button id="ms-save" class="btn" type="button">Save Official</button>
           <button id="ms-export" class="btn" type="button">⬇ Export</button>
-          <button id="ms-import" class="btn" type="button">⬆ Import</button>
+          <button id="ms-import" class="btn" type="button">Import</button>
           <button id="ms-reset-official" class="btn danger" type="button">↺ Reset to Official</button>
-          <button id="ms-tips" class="btn" type="button">💡 Show Tips</button>
+          <button id="ms-tips" class="btn" type="button">Show Tips</button>
         </div>
 
         <div class="sheet-links">
@@ -281,9 +282,9 @@
         <div class="badge-pill">QUICK START</div>
         <h3>Chart a song in 3 steps</h3>
         <ol class="tips-list">
-          <li><strong>Hit ▶ Play.</strong> The notes fall toward the glowing Beat Line, exactly like the game.</li>
+          <li><strong>Hit Play.</strong> The notes fall toward the glowing Beat Line, exactly like the game.</li>
           <li><strong>Tap or hold the 4 lanes</strong> to the music to record tiles. Hold longer for a Hold tile.</li>
-          <li><strong>Switch to ✏️ Tweak</strong> to swipe, nudge or delete tiles. Then <strong>📤 Submit</strong>!</li>
+          <li><strong>Switch to Tweak</strong> to swipe, nudge or delete tiles. Then <strong>Submit</strong>!</li>
         </ol>
         <button id="tips-dismiss" class="btn primary" type="button">Got it!</button>
       </div>
@@ -321,11 +322,11 @@
             <option value="clap">Clap Highlight</option>
           </select>
         </label>
-        <button id="btn-delete-tile" class="btn sm danger" type="button" disabled>🗑 Delete</button>
+        <button id="btn-delete-tile" class="btn sm danger" type="button" disabled>Delete</button>
       </div>
 
       <div class="inspector-meta">
-        <span id="meta-counts" class="meta-chip tabular">0 tiles · 0 holds · minGap: —</span>
+        <span id="meta-counts" class="meta-chip tabular">0 tiles · 0 holds · minGap: -</span>
         <span class="hint-text">Click lane: Add · Drag body: Move · Drag right edge: Hold · Right-click: Delete · Space: Play · D/F/J/K: Record</span>
       </div>
     </footer>

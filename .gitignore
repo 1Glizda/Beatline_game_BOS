@@ -4,3 +4,10 @@ node_modules/
 .env
 .env.*
 piano_tiles/
+
+# design tooling (impeccable): local only, never pushed
+.impeccable/
+PRODUCT.md
+DESIGN.md
+event-state.json
+event-state.json.tmp

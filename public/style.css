@@ -74,97 +74,86 @@ body {
   left: 0;
   right: 0;
   z-index: 20;
-  padding: max(6px, env(safe-area-inset-top)) 10px 0;
-  background: rgba(7, 10, 18, 0.9);
-  border-bottom: 1px solid var(--hairline);
+  padding: max(10px, env(safe-area-inset-top)) 16px 0;
+  background: #07080c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   pointer-events: auto;
   contain: layout style;
 }
 
+/* Lives + stage | big score + combo | clock + pause */
 .hud-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding-bottom: 6px;
+  gap: 12px;
+  padding: 4px 0 12px;
 }
 
 .hud-left {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: column-reverse; /* lives on top, stage underneath */
+  gap: 8px;
   min-width: 0;
 }
 
 .hud-stage-line {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8b93a8;
 }
 
 .stage-badge {
   flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 5px;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  background: rgba(255, 46, 147, 0.2);
-  color: #ff82be;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8b93a8;
 }
+.stage-badge::after { content: " ·"; }
 
 .hud-song {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  color: #dce4fb;
+  color: #8b93a8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Lives as indicator LEDs set into the panel */
 .hud-lives {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   pointer-events: none;
 }
 
 .life-heart {
-  width: 16px;
-  height: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ff8aa5 0%, #ff3d6e 55%, #c41e47 100%);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35), 0 0 0 2px #1c0b11;
   will-change: transform, opacity;
-  transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
-
-.life-heart svg {
-  width: 100%;
-  height: 100%;
-  fill: #ff3b5c;
-  stroke: #ff9db0;
-  stroke-width: 1.1;
-}
+.life-heart svg { display: none; }
 
 .life-heart.lost {
-  transform: scale(0.75);
-  opacity: 0.24;
-}
-
-.life-heart.lost svg {
-  fill: transparent;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 1.8;
+  background: #2a1218;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.75), 0 0 0 2px #1c0b11;
 }
 
 .life-heart.breaking {
-  animation: heartBreak 0.34s cubic-bezier(0.22, 1.2, 0.36, 1);
+  animation: heartBreak 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .life-heart.healing {
-  animation: heartHeal 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+  animation: heartHeal 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hud-lives.danger .life-heart:not(.lost) {
@@ -173,33 +162,32 @@ body {
 
 @keyframes heartBreak {
   0% { transform: scale(1); }
-  25% { transform: scale(1.38) rotate(-12deg); }
-  55% { transform: scale(0.95) rotate(10deg); }
-  100% { transform: scale(0.75) rotate(0deg); }
+  35% { transform: scale(1.45); }
+  100% { transform: scale(1); }
 }
 
 @keyframes heartHeal {
-  0% { transform: scale(0.6); opacity: 0.4; }
-  50% { transform: scale(1.35); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: scale(0.6); }
+  50% { transform: scale(1.35); }
+  100% { transform: scale(1); }
 }
 
 @keyframes heartDangerBeat {
-  0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.2); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 .hud-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.05;
+  line-height: 1;
 }
 
 .hud-score {
-  font-size: 21px;
-  font-weight: 900;
-  letter-spacing: -0.01em;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: #ffffff;
   will-change: transform;
 }
@@ -207,23 +195,25 @@ body {
 .combo-line {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 2px;
+  gap: 6px;
+  margin-top: 4px;
+  min-height: 16px;
 }
 
 .hud-combo {
   font-size: 13px;
-  font-weight: 800;
-  color: var(--accent-cyan);
+  font-weight: 700;
+  color: #33e1d0;
   will-change: transform;
 }
+.hud-combo::after { content: " combo"; }
 
 .mult-badge {
-  padding: 1px 5px;
-  border-radius: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
   font-size: 10px;
-  font-weight: 900;
-  color: #070a12;
+  font-weight: 800;
+  color: #2a1c00;
   background: var(--accent-gold);
 }
 
@@ -234,27 +224,29 @@ body {
 
 .hud-right {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
+  flex-direction: column-reverse; /* buttons on top, clock underneath: mirrors lives / stage on the left */
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .hud-timer {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  color: #8b93a8;
 }
 
 .hud-actions {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
+.hud .icon-btn { width: 36px; height: 36px; }
 
+/* Song progress runs along the bottom edge of the bar */
 .hud-progress-track {
-  width: 100%;
+  margin: 0 -16px;
   height: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: #151821;
   overflow: hidden;
 }
 
@@ -264,7 +256,7 @@ body {
   transform-origin: left center;
   transform: scaleX(0);
   will-change: transform;
-  background: var(--accent-cyan);
+  background: #33e1d0;
 }
 
 /* Red Edge Damage Vignette */
@@ -304,7 +296,10 @@ body {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  position: relative;
 }
+/* 34px keeps the HUD on one row; the invisible ring makes the touch target 42px, and the 8px gap keeps neighbours' rings from overlapping */
+.icon-btn::after { content: ""; position: absolute; inset: -4px; }
 
 .icon-btn:active {
   transform: scale(0.94);
@@ -345,7 +340,7 @@ body {
    ========================================================================== */
 .tutorial-tip {
   position: absolute;
-  top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 84px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 22;
@@ -444,7 +439,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   width: min(76vw, 290px);
-  z-index: 25;
+  z-index: 35; /* above the result card: the WIPEOUT / clear art lands on it like a stamp, then fades */
   pointer-events: none;
   will-change: transform, opacity;
   animation: gifPop 0.2s ease-out;
@@ -465,8 +460,8 @@ body {
 /* Angled Upper-Corner Tutorial Combo Popup */
 .tutorial-combo-popup {
   position: absolute;
-  top: calc(max(6px, env(safe-area-inset-top)) + 58px);
-  right: 6px;
+  top: calc(max(10px, env(safe-area-inset-top)) + 150px);
+  right: 10px;
   width: min(34vw, 144px);
   z-index: 26;
   pointer-events: none;
@@ -519,7 +514,7 @@ body {
 }
 
 .mj-combo-popup.corner-mode {
-  top: calc(max(6px, env(safe-area-inset-top)) + 64px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 94px);
   left: auto;
   right: 8px;
   width: calc(min(30vw, 136px) * var(--vfx-scale, 1));
@@ -562,7 +557,7 @@ body {
 }
 
 /* ==========================================================================
-   Overlay Screens (Join, Lobby, Result) — Clean Obsidian Cards
+   Overlay Screens (Join, Lobby, Result): Clean Obsidian Cards
    ========================================================================== */
 .overlay-screen {
   position: absolute;
@@ -1239,3 +1234,226 @@ body.lite-mode .hud-lives.danger .life-heart:not(.lost) {
   animation: none !important;
   transition: none !important;
 }
+
+
+/* ==========================================================================
+   Lobby: the instrument panel above the keys (same family as the in-game HUD)
+   Scoped under .lobby-card so it wins over the shared tactile layer.
+   ========================================================================== */
+.lobby-card { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.lobby-card > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+
+.lobby-card .lobby-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lobby-card .player-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lobby-kicker { font-size: 12px; font-weight: 600; color: #8b93a8; }
+.lobby-card .player-name { font-size: 24px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Best score + clock: two readouts sunk into one panel */
+.lobby-card .metrics-strip {
+  display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center;
+  padding: 14px 16px; border-radius: 14px;
+  background: #05070d; border: 1px solid #02030a;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.lobby-card .metric-cell { display: flex; flex-direction: column; gap: 6px; padding-left: 4px; }
+.lobby-card .metric-cell + .metric-divider + .metric-cell { padding-left: 16px; }
+.lobby-card .metric-divider { width: 1px; height: 36px; background: rgba(255, 255, 255, 0.08); }
+.metric-label { font-size: 12px; font-weight: 600; color: #8b93a8; }
+.lobby-card .metric-num { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+
+/* Session status: an indicator LED and the message, mode underneath */
+.lobby-card .session-status-box {
+  display: flex; flex-direction: column-reverse; gap: 6px;
+  padding: 14px 16px; border-radius: 14px;
+}
+.lobby-card .status-line {
+  position: relative; padding-left: 20px;
+  font-size: 15px; font-weight: 700; line-height: 1.35; color: #f4f7ff;
+}
+.lobby-card .status-line::before {
+  content: ""; position: absolute; left: 0; top: 0.35em; width: 10px; height: 10px; border-radius: 50%;
+  background: #ffb547; box-shadow: 0 0 0 2px #1d1406;
+}
+.lobby-card .status-line.live::before { background: #38ef7d; box-shadow: 0 0 0 2px #06190e; }
+.lobby-card .status-line.ended::before { background: #ff3d6e; box-shadow: 0 0 0 2px #1c0b11; }
+.lobby-card .status-line.live, .lobby-card .status-line.ended { color: #f4f7ff; }
+.lobby-card .mode-line { padding-left: 20px; font-size: 12px; font-weight: 600; line-height: 1.4; color: #8b93a8; }
+.lobby-card .mode-line.baraj { color: #ff8dc4; }
+
+/* Stages: one key per song, stacked */
+.lobby-card .tournament-picker { display: flex; flex-direction: column; gap: 10px; }
+.lobby-card .picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.picker-title { font-size: 13px; font-weight: 700; color: #cfd6e6; }
+.lobby-card .picker-hint { font-size: 12px; color: #8b93a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lobby-card .tournament-stage-list { display: flex; flex-direction: column; gap: 10px; }
+.lobby-card .stage-card-btn {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  min-height: 60px; width: 100%; padding: 10px 14px 10px 10px; border-radius: 12px;
+  text-align: left; color: #f4f7ff;
+}
+.lobby-card .stage-card-code {
+  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 800; color: var(--lc); background: #07080c;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), inset 0 0 0 1px color-mix(in srgb, var(--lc) 45%, transparent);
+}
+.stage-card-code.lane-0 { --lc: #33e1d0; }
+.stage-card-code.lane-1 { --lc: #38b6ff; }
+.stage-card-code.lane-2 { --lc: #ff3d8b; }
+.stage-card-code.lane-3 { --lc: #ffd166; }
+.lobby-card .stage-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lobby-card .stage-card-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lobby-card .stage-card-artist { font-size: 12px; font-weight: 500; color: #8b93a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lobby-card .stage-card-score { font-size: 16px; font-weight: 800; color: #ffd166; font-variant-numeric: tabular-nums; }
+.lobby-card .stage-card-score.empty { font-size: 13px; font-weight: 700; color: #33e1d0; }
+.lobby-card .stage-card-score.is-locked { color: #5b6378; }
+.lobby-card .stage-card-btn.locked { color: #6b7388; }
+.lobby-card .stage-card-btn.locked .stage-card-code { opacity: 0.45; }
+.lobby-card .stage-card-btn.active { color: #f4f7ff; }
+
+/* Play: the big key; when the clock is not running it sits pressed in and says so via the status above */
+.lobby-card .primary-btn { min-height: 60px; font-size: 17px; font-weight: 800; letter-spacing: 0.04em; }
+.lobby-card .primary-btn:disabled { color: rgba(244, 247, 255, 0.4); }
+
+/* Volume slider that looks the same on iOS and Android */
+.combo-vol-slider {
+  -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; --fill: 100%;
+}
+.combo-vol-slider::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #33e1d0 var(--fill), #05070d var(--fill));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.combo-vol-slider::-moz-range-track { height: 8px; border-radius: 4px; background: #05070d; }
+.combo-vol-slider::-moz-range-progress { height: 8px; border-radius: 4px; background: #33e1d0; }
+.combo-vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%;
+  background: linear-gradient(180deg, #f7f3ea, #d9d3c4); border: 1px solid #8f8774;
+  box-shadow: 0 2px 0 #8f8774, 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+.combo-vol-slider::-moz-range-thumb {
+  width: 24px; height: 24px; border-radius: 50%; background: #efeadf; border: 1px solid #8f8774;
+}
+.combo-vol-label { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: #8b93a8; }
+.lobby-card .secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lobby-card .secondary-actions .subtle-btn { min-height: 48px; font-size: 15px; font-weight: 700; }
+.lobby-card .picker-hint { display: none; } /* the status line already says each stage keeps its own best */
+/* Centre cards without clipping their top when they are taller than the screen (Safari with toolbars) */
+.overlay-screen { align-items: flex-start; }
+.overlay-screen > .card { margin-top: auto; margin-bottom: auto; }
+.hud-combo.is-zero { visibility: hidden; }
+
+/* ==========================================================================
+   Result card: same instrument-panel family as the lobby
+   ========================================================================== */
+.result-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.result-card > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+.result-card .result-badge { align-self: center; }
+.result-card .result-reason { font-size: 20px; font-weight: 800; text-align: center; }
+
+.result-card .result-hero {
+  display: grid; grid-template-columns: 60px 1fr; align-items: center; gap: 16px;
+  padding: 14px 16px; border-radius: 14px; background: #05070d; border: 1px solid #02030a;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+/* Grade as a keycap */
+.result-card .grade-pill {
+  width: 60px; height: 60px; border-radius: 14px; display: grid; place-items: center;
+  font-size: 28px; font-weight: 900;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 0 rgba(0, 0, 0, 0.25), 0 3px 0 rgba(0, 0, 0, 0.6);
+}
+.result-card .result-hero-main { display: flex; flex-direction: column; gap: 4px; }
+.result-card .result-score-big { font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+.result-card .result-acc-sub { font-size: 13px; color: #8b93a8; }
+
+/* Accuracy breakdown and meta: readouts in one sunk strip each */
+.result-card .acc-grid, .result-card .result-meta-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  padding: 12px 4px; border-radius: 14px; background: #05070d; border: 1px solid #02030a;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.result-card .acc-cell, .result-card .meta-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: 0; box-shadow: none; padding: 0;
+}
+.result-card .acc-cell + .acc-cell, .result-card .meta-item + .meta-item { border-left: 1px solid rgba(255, 255, 255, 0.07); }
+.result-card .acc-cell span { font-size: 11px; font-weight: 600; color: #8b93a8; text-transform: none; letter-spacing: 0; }
+.result-card .acc-cell b { font-size: 20px; font-weight: 800; }
+.result-card .meta-val { font-size: 16px; font-weight: 800; }
+
+/* Next stage: small keys with the lane-coloured stage code */
+.result-card .result-stage-picker { display: flex; flex-direction: column; gap: 10px; }
+.result-card .picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.result-card .picker-hint { font-size: 12px; color: #8b93a8; }
+.result-card .result-stage-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 10px; }
+.result-card .result-stage-btn { min-height: 56px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.result-card .rs-code { font-size: 13px; font-weight: 800; color: var(--lc, #cfd6e6); background: none; box-shadow: none; width: auto; height: auto; }
+.result-card .rs-score { font-size: 13px; font-weight: 700; color: #ffd166; font-variant-numeric: tabular-nums; }
+.result-card .result-stage-btn.locked .rs-score { color: #5b6378; }
+.result-card .status-note { font-size: 13px; font-weight: 600; text-align: center; color: #ffd166; }
+.result-card .primary-btn { min-height: 56px; font-size: 17px; font-weight: 800; }
+.result-card .subtle-btn.full-w { min-height: 48px; font-size: 15px; font-weight: 700; }
+.result-card .acc-cell, .result-card .meta-item { border-radius: 0; }
+/* OIIA cat: the bare cut-out spinning over the field (no card, that is the charm) */
+.oiia-card { display: block; }
+.tutorial-combo-popup .oiia-card img { width: 100%; height: auto; display: block; transform: scale(1.55); transform-origin: 50% 60%; }
+.tutorial-combo-popup .tutorial-combo-label { position: relative; margin-top: -26px; }
+
+/* ---------- Verdict banner (wipeout / stage clear / well done) ----------
+   A band across the field: it opens from a hairline, the word drops in and settles,
+   then the band closes. Tone: red for wipeout, teal for clear. */
+.gif-overlay[data-tone="fail"], .gif-overlay[data-tone="clear"] {
+  top: 36%; left: 0; right: 0; width: auto; transform: none; animation: none;
+}
+.verdict-banner { display: none; }
+.verdict-slash { display: none; }
+.gif-overlay[data-tone="fail"] .verdict-banner,
+.gif-overlay[data-tone="clear"] .verdict-banner {
+  --tone: #ff4d6d;
+  display: grid; justify-items: center; gap: 8px; position: relative;
+  padding: 20px 16px 18px;
+  background:
+    linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--tone) 14%, rgba(7, 8, 12, 0.96)) 18%, color-mix(in srgb, var(--tone) 14%, rgba(7, 8, 12, 0.96)) 82%, transparent 100%);
+  transform-origin: center;
+  animation: verdictOpen 0.26s cubic-bezier(0.2, 0.9, 0.2, 1) both,
+             verdictClose 0.22s ease-in calc(var(--verdict-dur, 1500ms) - 220ms) forwards;
+}
+.gif-overlay[data-tone="clear"] .verdict-banner { --tone: #33e1d0; }
+/* hairlines top and bottom, in the tone, fading out at the ends */
+.gif-overlay[data-tone] .verdict-banner::before,
+.gif-overlay[data-tone] .verdict-banner::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone) 20%, var(--tone) 80%, transparent);
+}
+.gif-overlay[data-tone] .verdict-banner::before { top: 0; }
+.gif-overlay[data-tone] .verdict-banner::after { bottom: 0; }
+.verdict-title {
+  font: 900 clamp(36px, 11.5vw, 54px)/0.95 system-ui, -apple-system, sans-serif; white-space: nowrap;
+  letter-spacing: 0.03em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--tone) 18%, #fff);
+  text-shadow: 0 3px 0 color-mix(in srgb, var(--tone) 45%, #000), 0 0 22px color-mix(in srgb, var(--tone) 55%, transparent);
+  animation: verdictDrop 0.34s cubic-bezier(0.2, 1.4, 0.35, 1) 0.06s both;
+}
+.verdict-sub {
+  max-width: 92%; text-align: center; font: 700 13px/1.25 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--tone) 60%, #fff);
+  animation: verdictFade 0.3s ease-out 0.2s both;
+}
+.gif-overlay[data-tone="fail"] .verdict-title {
+  animation: verdictDrop 0.3s cubic-bezier(0.2, 1.4, 0.35, 1) 0.04s both, verdictShake 0.32s ease-out 0.3s;
+}
+@keyframes verdictOpen { 0% { transform: scaleY(0.04); opacity: 0.6; } 100% { transform: scaleY(1); opacity: 1; } }
+@keyframes verdictClose { to { transform: scaleY(0.04); opacity: 0; } }
+@keyframes verdictDrop { 0% { transform: translateY(-14px) scale(1.18); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes verdictFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes verdictShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .verdict-banner, .verdict-title, .verdict-sub { animation: none !important; }
+}
+
+/* ---------- Lives: hearts ---------- */
+.life-heart { width: 18px; height: 18px; border-radius: 0; background: none; box-shadow: none; }
+.life-heart svg { display: block; width: 100%; height: 100%; fill: #ff3d6e; filter: drop-shadow(0 0 5px rgba(255, 61, 110, 0.7)); transition: fill 0.2s, filter 0.2s; }
+.life-heart.lost { background: none; box-shadow: none; }
+.life-heart.lost svg { fill: #2a1218; stroke: #4a1d28; stroke-width: 1.5; filter: none; }
+

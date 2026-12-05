@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>BeatLine Party — Play</title>
-  <link rel="stylesheet" href="/style.css">
+  <title>BeatLine Party · Play</title>
+  <link rel="stylesheet" href="/style.css?v=12051241">
+  <link rel="stylesheet" href="/tactile.css?v=12051241">
 </head>
-<body>
+<body class="phone-play">
   <div id="app">
     <!-- Ultra-Compact Single-Row Gameplay HUD -->
     <header id="hud" class="hud hidden">
@@ -36,9 +37,8 @@
         <div class="hud-right">
           <span id="hud-timer" class="hud-timer tabular">05:00</span>
           <div class="hud-actions">
-            <button id="hud-pause-btn" class="icon-btn" type="button" aria-label="Pause Run">⏸</button>
-            <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit">✕</button>
-            <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+            <button id="hud-pause-btn" class="icon-btn" type="button" aria-label="Pause Run"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+            <button id="hud-exit-btn" class="icon-btn exit-btn hidden" type="button" aria-label="Exit"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
         </div>
       </div>
@@ -61,12 +61,17 @@
 
     <!-- Non-blocking Milestone / GIF Overlay -->
     <div id="gif-overlay" class="gif-overlay hidden" aria-hidden="true">
-      <img id="gif-overlay-img" alt="Milestone">
+      <img id="gif-overlay-img" alt="" hidden>
+      <div class="verdict-banner" aria-live="polite">
+        <span class="verdict-slash"></span>
+        <strong id="verdict-title" class="verdict-title"></strong>
+        <span id="verdict-sub" class="verdict-sub"></span>
+      </div>
     </div>
 
     <!-- Angled Upper-Corner Tutorial Combo Popup (Transparent Animated WebP) -->
     <div id="tutorial-combo-popup" class="tutorial-combo-popup hidden" aria-hidden="true">
-      <img id="tutorial-combo-img" src="/assets/gifs/tutorial_oiia.webp" alt="OIIA Cat Combo">
+      <span class="oiia-card"><img id="tutorial-combo-img" src="/assets/gifs/tutorial_oiia.webp" alt="OIIA Cat Combo"></span>
       <div id="tutorial-combo-label" class="tutorial-combo-label">OIIA!</div>
     </div>
 
@@ -96,8 +101,9 @@
           <label for="pause-combo-vol-slider" class="combo-vol-label">Combo SFX</label>
           <input id="pause-combo-vol-slider" class="combo-vol-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Combo sound volume">
           <span id="pause-combo-vol-val" class="combo-vol-val tabular">100%</span>
+          <button id="hud-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
         </div>
-        <button id="pause-resume-btn" class="primary-btn" type="button">▶ RESUME</button>
+        <button id="pause-resume-btn" class="primary-btn" type="button">RESUME</button>
         <div class="secondary-actions pause-actions">
           <button id="pause-restart-btn" class="subtle-btn" type="button">↺ Restart</button>
           <button id="pause-lobby-btn" class="subtle-btn" type="button">← Lobby</button>
@@ -152,23 +158,23 @@
       <div class="card lobby-card">
         <div class="lobby-header">
           <div class="player-identity">
-            <span class="muted-label">READY TO PLAY</span>
+            <span class="lobby-kicker">Ready to play</span>
             <div id="lobby-nickname" class="player-name">Player</div>
           </div>
           <div class="header-tools">
-            <button id="lobby-lite-btn" class="pill-toggle" type="button" aria-pressed="false" title="High-FPS Lite Mode for smoother performance on older phones">⚡ Lite</button>
-            <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+            <button id="lobby-lite-btn" class="pill-toggle" type="button" aria-pressed="false" title="High-FPS Lite Mode for smoother performance on older phones">Lite</button>
+            <button id="lobby-mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
           </div>
         </div>
 
         <div class="metrics-strip">
           <div class="metric-cell">
-            <span class="muted-label">BEST SCORE</span>
+            <span class="metric-label">Best score</span>
             <span id="lobby-best" class="metric-num gold-text tabular">0</span>
           </div>
           <div class="metric-divider" aria-hidden="true"></div>
           <div class="metric-cell">
-            <span class="muted-label">CLOCK</span>
+            <span class="metric-label">Clock</span>
             <span id="lobby-timer" class="metric-num tabular">05:00</span>
           </div>
         </div>
@@ -181,7 +187,7 @@
         <!-- Tournament Stage Picker (Retry previous songs or jump to latest unlocked) -->
         <div id="tournament-picker" class="tournament-picker hidden">
           <div class="picker-head">
-            <span class="muted-label">TOURNAMENT STAGES</span>
+            <span class="picker-title">Stages</span>
             <span class="picker-hint">Each song saves its own best</span>
           </div>
           <div id="tournament-stage-list" class="tournament-stage-list"></div>
@@ -208,9 +214,9 @@
         </div>
 
         <div class="secondary-actions">
-          <button id="tutorial-btn" class="subtle-btn" type="button">🎓 Tutorial</button>
-          <a id="editor-link-btn" class="subtle-btn link-btn hidden" href="/editor">🎹 Editor</a>
-          <button id="change-name-btn" class="subtle-btn" type="button">✏️ Profile</button>
+          <button id="tutorial-btn" class="subtle-btn" type="button">Tutorial</button>
+          <a id="editor-link-btn" class="subtle-btn link-btn hidden" href="/editor">Editor</a>
+          <button id="change-name-btn" class="subtle-btn" type="button">Profile</button>
         </div>
       </div>
     </section>
@@ -224,41 +230,41 @@
         <div class="result-hero">
           <div id="result-grade" class="grade-pill grade-s">S</div>
           <div class="result-hero-main">
-            <span id="result-score-label" class="muted-label">STAGE SCORE</span>
+            <span id="result-score-label" class="metric-label">Stage score</span>
             <span id="result-score" class="result-score-big tabular">0</span>
             <span class="result-acc-sub">Accuracy <strong id="result-accuracy" class="tabular">100%</strong></span>
           </div>
         </div>
 
         <div class="acc-grid">
-          <div class="acc-cell gold"><span>PERF</span><b id="stat-perfect" class="tabular">0</b></div>
-          <div class="acc-cell cyan"><span>APRO</span><b id="stat-aproape" class="tabular">0</b></div>
-          <div class="acc-cell"><span>MEH</span><b id="stat-meh" class="tabular">0</b></div>
-          <div class="acc-cell red"><span>MISS</span><b id="stat-miss" class="tabular">0</b></div>
+          <div class="acc-cell gold"><span>Perfect</span><b id="stat-perfect" class="tabular">0</b></div>
+          <div class="acc-cell cyan"><span>Aproape</span><b id="stat-aproape" class="tabular">0</b></div>
+          <div class="acc-cell"><span>Meh</span><b id="stat-meh" class="tabular">0</b></div>
+          <div class="acc-cell red"><span>Miss</span><b id="stat-miss" class="tabular">0</b></div>
         </div>
 
         <div class="result-meta-row">
           <div class="meta-item">
-            <span class="muted-label">BEST</span>
+            <span class="metric-label">Best</span>
             <span id="result-best" class="meta-val gold-text tabular">0</span>
           </div>
           <div class="meta-item">
-            <span class="muted-label">STAGE</span>
+            <span class="metric-label">Stage</span>
             <span id="result-stage" class="meta-val">S1</span>
           </div>
           <div class="meta-item">
-            <span class="muted-label">RANK</span>
-            <span id="result-rank" class="meta-val tabular">—</span>
+            <span class="metric-label">Rank</span>
+            <span id="result-rank" class="meta-val tabular">-</span>
           </div>
           <div class="meta-item">
-            <span class="muted-label">LEFT</span>
+            <span class="metric-label">Left</span>
             <span id="result-timer" class="meta-val tabular">05:00</span>
           </div>
         </div>
 
         <div id="result-stage-picker" class="result-stage-picker hidden">
           <div class="picker-head">
-            <span class="muted-label">SELECT NEXT STAGE</span>
+            <span class="picker-title">Next stage</span>
             <span class="picker-hint">Tap any unlocked song</span>
           </div>
           <div id="result-stage-list" class="result-stage-list"></div>
@@ -271,7 +277,7 @@
     </section>
   </div>
 
-  <script src="/audio.js"></script>
-  <script src="/game.js"></script>
+  <script src="/audio.js?v=12051241"></script>
+  <script src="/game.js?v=12051241"></script>
 </body>
 </html>

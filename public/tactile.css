@@ -1,0 +1,215 @@
+/*
+ * Tactile layer shared by every BeatLine page (phone, leaderboard, baraj, control, editor).
+ * Loaded after each page's own stylesheet; it only sets material (surface, edge, depth, press),
+ * never layout. Same recipe as the other party games: panels lit from above, fields sunk into
+ * wells, buttons are keys standing on a ledge that drop when pressed, and the chosen item of a
+ * toggle group stays pressed in like a latched key.
+ */
+:root {
+  --t-panel-top: #182036;
+  --t-panel-bot: #0f1424;
+  --t-panel-edge: #05070d;
+  --t-rim: rgba(255, 255, 255, 0.07);
+  --t-well: #05070d;
+  --t-well-edge: #02030a;
+
+  --t-key-top: #283149;
+  --t-key-bot: #1c2336;
+  --t-key-edge: #090c15;
+  --t-key-ledge: #070a12;
+
+  --t-cyan-top: #2ff3da;
+  --t-cyan-bot: #00c6ab;
+  --t-cyan-edge: #00594c;
+  --t-cyan-ledge: #006f5f;
+  --t-cyan-ink: #03201b;
+
+  --t-pink-top: #ff53a6;
+  --t-pink-bot: #e0217c;
+  --t-pink-ledge: #7c0d43;
+
+  --t-red-top: #ff5c75;
+  --t-red-bot: #d92646;
+  --t-red-ledge: #7a1022;
+
+  --t-gold-top: #ffd978;
+  --t-gold-bot: #f2b938;
+  --t-gold-ledge: #7c5a0b;
+  --t-gold-ink: #2a1c00;
+
+  --t-press: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Panels and cards: lit from above, a rim on top, a shadow beneath ---------- */
+:is(.lobby-card, .pause-card, .result-card,
+  .auth-card, .mode-card, .roster-panel,
+  .board-panel, .qr-card, .legend-card, .host-panel,
+  .champion-card, .empty-card,
+  .modal-card, .sub-card, .tips-card, .submissions-panel) {
+  background: linear-gradient(180deg, var(--t-panel-top) 0%, var(--t-panel-bot) 100%);
+  border: 1px solid var(--t-panel-edge);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 12px 28px rgba(0, 0, 0, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Fields and readouts: sunk into the panel ---------- */
+:is(.text-input, .select-input, .select-sm, .num-sm, .num-md, .author-input,
+  .auth-card input, .modal-card input, .session-status-box) {
+  background: var(--t-well);
+  border: 1px solid var(--t-well-edge);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+:is(.text-input, .select-input, .author-input, .auth-card input, .modal-card input):focus {
+  border-color: var(--t-cyan-bot);
+  outline: none;
+}
+
+/* ---------- Keys: every button stands on a ledge and drops when pressed ---------- */
+:is(.subtle-btn, .icon-btn, .team-chip, .stage-card-btn, .song-chip, .result-stage-btn,
+  .btn, .chip, .kick-btn,
+  .ctrl-btn, .host-toggle-btn,
+  .bar-btn,
+  .dock-btn, .pill-btn) {
+  background: linear-gradient(180deg, var(--t-key-top) 0%, var(--t-key-bot) 100%);
+  border: 1px solid var(--t-key-edge);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 0 var(--t-key-ledge),
+    0 6px 12px rgba(0, 0, 0, 0.4);
+  transition: transform var(--t-press), box-shadow var(--t-press), background-color var(--t-press), color var(--t-press);
+}
+:is(.subtle-btn, .icon-btn, .team-chip, .stage-card-btn, .song-chip, .result-stage-btn,
+  .btn, .chip, .kick-btn, .ctrl-btn, .host-toggle-btn, .bar-btn, .dock-btn, .pill-btn):hover {
+  background: linear-gradient(180deg, #2e3852 0%, #20283c 100%);
+}
+:is(.subtle-btn, .icon-btn, .team-chip, .stage-card-btn, .song-chip, .result-stage-btn,
+  .btn, .chip, .kick-btn, .ctrl-btn, .host-toggle-btn, .bar-btn, .dock-btn, .pill-btn):active:not(:disabled) {
+  transform: translateY(3px);
+  filter: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 var(--t-key-ledge);
+}
+.btn.sm, .chip { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 var(--t-key-ledge), 0 4px 8px rgba(0, 0, 0, 0.35); }
+
+/* Primary: the one cyan key on a screen */
+:is(.primary-btn, .btn.primary, .ctrl-btn.primary, .ctrl-btn.launch) {
+  color: var(--t-cyan-ink);
+  background: linear-gradient(180deg, var(--t-cyan-top) 0%, var(--t-cyan-bot) 100%);
+  border: 1px solid var(--t-cyan-edge);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 var(--t-cyan-ledge),
+    0 6px 12px rgba(0, 0, 0, 0.45);
+  transition: transform var(--t-press), box-shadow var(--t-press);
+}
+:is(.primary-btn, .btn.primary, .ctrl-btn.primary, .ctrl-btn.launch):hover {
+  background: linear-gradient(180deg, #4ff7e2 0%, #0bd3b6 100%);
+}
+:is(.primary-btn, .btn.primary, .ctrl-btn.primary, .ctrl-btn.launch):active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 0 var(--t-cyan-ledge);
+}
+.primary-btn:disabled {
+  background: linear-gradient(180deg, #2b3a45 0%, #223039 100%);
+  color: rgba(255, 255, 255, 0.45);
+  text-shadow: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 0 var(--t-key-ledge);
+  transform: translateY(3px);
+}
+
+/* Danger and Baraj keys keep their meaning in colour, on the same key */
+:is(.btn.danger-solid, .ctrl-btn.danger-confirm, .dock-btn.bad) {
+  color: #fff;
+  background: linear-gradient(180deg, var(--t-red-top) 0%, var(--t-red-bot) 100%);
+  border-color: #4d0614;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 0 var(--t-red-ledge), 0 6px 12px rgba(0, 0, 0, 0.45);
+}
+:is(.btn.danger, .ctrl-btn.danger, .pill-btn.danger, .icon-btn.exit-btn) { color: #ff8fa3; }
+:is(.btn.baraj-btn, .ctrl-btn.baraj) { color: #ff9bcc; }
+:is(.btn.baraj-btn.active, .ctrl-btn.baraj.active) {
+  color: #fff;
+  background: linear-gradient(180deg, var(--t-pink-top) 0%, var(--t-pink-bot) 100%);
+  border-color: #4a0628;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 0 var(--t-pink-ledge), 0 6px 12px rgba(0, 0, 0, 0.45);
+}
+:is(.btn.warn) { color: var(--t-gold-top); }
+:is(.btn.accent, .pill-btn.accent) { color: #9be0ff; }
+
+/* ---------- Toggle groups: the chosen key stays pressed in ---------- */
+:is(.team-chip.active, .song-chip.active, .stage-card-btn.active, .result-stage-btn.active,
+  .btn.active, .bar-btn.active, .bar-btn[aria-pressed="true"], .nav-btn.active, .seg-btn.active) {
+  color: var(--t-cyan-top);
+  background: linear-gradient(180deg, #0c1a22 0%, #0f2129 100%);
+  border-color: var(--t-key-edge);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(47, 243, 218, 0.45),
+    0 1px 0 var(--t-key-ledge);
+}
+
+/* Locked stages: set into the panel, not pressable */
+:is(.stage-card-btn.locked, .result-stage-btn.locked) {
+  background: var(--t-well);
+  border-color: var(--t-well-edge);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+  transform: none;
+}
+
+/* Side navigation in Control: a strip of keys set into the rail */
+.nav-btn {
+  border: 1px solid transparent;
+  transition: transform var(--t-press), box-shadow var(--t-press), background-color var(--t-press), color var(--t-press);
+}
+.nav-btn:active { transform: translateY(2px); }
+
+/* Segmented controls in the editor: a well holding keys */
+.seg-btn { transition: transform var(--t-press), box-shadow var(--t-press), color var(--t-press); }
+
+/* Line icons inherit the label colour and sit on the text baseline */
+.ico { display: inline-block; vertical-align: -0.2em; flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.subtle-btn, .icon-btn, .team-chip, .stage-card-btn, .song-chip, .result-stage-btn, .btn, .chip,
+    .kick-btn, .ctrl-btn, .host-toggle-btn, .bar-btn, .dock-btn, .pill-btn, .primary-btn, .nav-btn, .seg-btn) {
+    transition: none;
+  }
+}
+
+/* Lite toggle in the lobby: a key that latches when on */
+.pill-toggle {
+  color: var(--text-muted, #8b98ba);
+  background: linear-gradient(180deg, var(--t-key-top) 0%, var(--t-key-bot) 100%);
+  border: 1px solid var(--t-key-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 0 var(--t-key-ledge), 0 6px 12px rgba(0, 0, 0, 0.4);
+  transition: transform var(--t-press), box-shadow var(--t-press), color var(--t-press);
+}
+.pill-toggle:active { transform: translateY(3px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 var(--t-key-ledge); }
+.pill-toggle.active {
+  color: var(--t-cyan-top);
+  background: linear-gradient(180deg, #0c1a22 0%, #0f2129 100%);
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(47, 243, 218, 0.45), 0 1px 0 var(--t-key-ledge);
+}
+
+/* Phones held sideways: four lanes over ~350px of height are unplayable, so ask for portrait.
+   Only touch screens with a short viewport; desktops and tablets are unaffected. */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) {
+  body.phone-play::after {
+    content: "Rotate your phone to portrait";
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #070a12;
+    color: #f4f7ff;
+    font: 600 20px/1.3 system-ui, sans-serif;
+    text-align: center;
+  }
+}

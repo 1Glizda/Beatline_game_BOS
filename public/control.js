@@ -136,8 +136,8 @@
     deckStatusPill.textContent = st.toUpperCase();
     deckBarajPill.classList.toggle('hidden', !localState.tieBreakerMode);
 
-    btnStartPause.textContent = st === 'running' ? '⏸ Pause Timer' : st === 'paused' ? '▶ Resume Timer' : '▶ Start Timer';
-    btnBaraj.textContent = localState.tieBreakerMode ? '⚡ Baraj (Megalovania): ON' : '⚡ Baraj (Megalovania): OFF';
+    btnStartPause.textContent = st === 'running' ? 'Pause Timer' : st === 'paused' ? 'Resume Timer' : 'Start Timer';
+    btnBaraj.textContent = localState.tieBreakerMode ? 'Baraj (Megalovania): ON' : 'Baraj (Megalovania): OFF';
     btnBaraj.classList.toggle('active', localState.tieBreakerMode);
     updateClock();
   }
@@ -185,7 +185,9 @@
       tdName.textContent = p.nickname;
 
       const tdStatus = document.createElement('td');
-      tdStatus.textContent = p.connected ? (p.status === 'playing' ? '🟢 Playing' : '🔵 Lobby') : '⚪ Offline';
+      const st = p.connected ? (p.status === 'playing' ? 'playing' : 'lobby') : 'offline';
+      tdStatus.className = `status-dot ${st}`;
+      tdStatus.textContent = st === 'playing' ? 'Playing' : st === 'lobby' ? 'Lobby' : 'Offline';
 
       const tdScore = document.createElement('td');
       tdScore.className = 'num';
@@ -435,13 +437,13 @@
       for (const [k, url] of audioKeys) {
         const pill = document.createElement('span');
         pill.className = 'asset-pill';
-        pill.textContent = `🎵 ${k} (${url.split('/').pop()})`;
+        pill.textContent = `${k} (${url.split('/').pop()})`;
         assetsSummary.appendChild(pill);
       }
       for (const [k, url] of gifKeys) {
         const pill = document.createElement('span');
         pill.className = 'asset-pill';
-        pill.textContent = `🎞 ${k} (${url.split('/').pop()})`;
+        pill.textContent = `${k} (${url.split('/').pop()})`;
         assetsSummary.appendChild(pill);
       }
     }

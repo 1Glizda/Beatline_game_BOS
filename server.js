@@ -934,6 +934,63 @@ const gameState = {
 let leaderboardDirty = false;
 let timerSyncTickCounter = 0;
 
+// ----------------------------------------------------------------------------
+// Event state on disk: a crash, a sleeping laptop or a closed launcher must not wipe
+// the night's leaderboard or the clock. Written only when it changed, atomically.
+// ----------------------------------------------------------------------------
+const EVENT_STATE_FILE = process.env.EVENT_STATE_FILE || path.join(__dirname, 'event-state.json');
+let lastSavedEventState = '';
+
+function saveEventState() {
+  const json = JSON.stringify({
+    savedAt: Date.now(),
+    gameState: {
+      timerStatus: gameState.timerStatus,
+      remainingMs: gameState.timerStatus === 'running' ? getRemainingMs() : gameState.remainingMs,
+      endTimestamp: gameState.endTimestamp,
+      tieBreakerMode: gameState.tieBreakerMode,
+      resetEpoch: gameState.resetEpoch
+    },
+    players: [...players.values()].map((p) => ({ ...p, connected: false, activeRun: null, status: 'ready' }))
+  });
+  // the clock's own countdown changes remainingMs every save; compare without it
+  const fingerprint = json.replace(/"savedAt":\d+,/, '').replace(/"remainingMs":\d+,/, '');
+  if (fingerprint === lastSavedEventState) return;
+  try {
+    const tmp = `${EVENT_STATE_FILE}.tmp`;
+    fs.writeFileSync(tmp, json, 'utf8');
+    fs.renameSync(tmp, EVENT_STATE_FILE);
+    lastSavedEventState = fingerprint;
+  } catch (err) {
+    console.warn('[state] could not save event state:', err.message);
+  }
+}
+
+function loadEventState() {
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(EVENT_STATE_FILE, 'utf8'));
+  } catch (_) {
+    return;
+  }
+  if (!data || !Array.isArray(data.players)) return;
+  for (const p of data.players) {
+    if (!p || typeof p.id !== 'string' || !p.id) continue;
+    ensurePlayerStageState(p);
+    players.set(p.id, { ...p, connected: false, activeRun: null, status: 'ready' });
+  }
+  const g = data.gameState || {};
+  if (['idle', 'running', 'paused', 'finished'].includes(g.timerStatus)) {
+    gameState.timerStatus = g.timerStatus;
+    gameState.remainingMs = toSafeNonNegInt(g.remainingMs, gameState.remainingMs);
+    gameState.endTimestamp = g.timerStatus === 'running' && Number.isFinite(g.endTimestamp) ? g.endTimestamp : null;
+    if (gameState.timerStatus === 'running' && gameState.endTimestamp === null) gameState.timerStatus = 'paused';
+    gameState.tieBreakerMode = Boolean(g.tieBreakerMode);
+    gameState.resetEpoch = toSafeNonNegInt(g.resetEpoch, 0);
+  }
+  console.log(`[state] restored ${players.size} players, clock ${gameState.timerStatus}`);
+}
+
 function sanitizeNickname(raw) {
   if (typeof raw !== 'string') return '';
   return raw
@@ -2184,6 +2241,12 @@ wss.on('close', () => {
 // ============================================================================
 // Server Startup
 // ============================================================================
+loadEventState();
+setInterval(saveEventState, 2000);
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => { saveEventState(); process.exit(0); });
+}
+
 server.listen(PORT, '0.0.0.0', () => {
   const effectiveUrl = runtimePublicUrl || JOIN_URL;
   console.log('');

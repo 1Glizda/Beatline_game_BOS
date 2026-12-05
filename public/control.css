@@ -232,7 +232,8 @@ html, body {
 
 .announce-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .announce-row input,
-.field input {
+.field input,
+.field select {
   width: 100%;
   padding: 8px 10px;
   border-radius: 8px;
@@ -243,7 +244,14 @@ html, body {
   outline: none;
 }
 .announce-row input:focus,
-.field input:focus { border-color: var(--cyan); }
+.field input:focus,
+.field select:focus { border-color: var(--cyan); }
+.field select { appearance: none; padding-right: 30px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b98ba' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; }
+.field select option { background: #101523; color: #fff; }
+.field-row { align-items: flex-end; }
+.field.narrow { flex: 0 0 92px; }
 
 .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -315,14 +323,22 @@ html, body {
 .range-field input[type="range"] { width: 100%; accent-color: var(--cyan); }
 
 .toggle-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.toggle-item {
+.toggle-item,
+.toggle-row {
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 13px;
   cursor: pointer;
 }
-.toggle-item input { width: 16px; height: 16px; accent-color: var(--cyan); }
+.toggle-item input,
+.toggle-row input { width: 16px; height: 16px; accent-color: var(--cyan); flex: none; }
+.toggle-row { margin-bottom: 12px; min-height: 34px; }
+.field-row .toggle-row { margin-bottom: 10px; }
+/* Roster status: a coloured dot so state reads at a glance, label stays for clarity */
+.status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #5b6684; vertical-align: 1px; }
+.status-dot.playing::before { background: var(--green); }
+.status-dot.lobby::before { background: var(--cyan); }
 
 .assets-summary {
   display: flex;

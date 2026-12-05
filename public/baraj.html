@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BeatLine Party — Live Baraj Arena</title>
+  <title>BeatLine Party · Live Baraj Arena</title>
   <link rel="stylesheet" href="/baraj.css">
+  <link rel="stylesheet" href="/tactile.css">
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -25,7 +26,7 @@
   <!-- Champion Victory Podium Overlay -->
   <div id="champion-overlay" class="champion-overlay hidden" role="dialog" aria-label="Baraj Champion">
     <div class="champion-card">
-      <div class="champ-crown">🏆</div>
+      <div class="champ-crown"><svg class="ico" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg></div>
       <div class="champ-kicker">BARAJ CHAMPION</div>
       <div id="champ-name" class="champ-name">Player</div>
       <div id="champ-meta" class="champ-meta tabular">0 pts · 0x max combo</div>
@@ -46,17 +47,17 @@
       </div>
 
       <div id="leader-spotlight" class="leader-spotlight hidden">
-        <span class="leader-crown">👑</span>
-        <span id="leader-name" class="leader-name">—</span>
+        <span class="leader-crown"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg></span>
+        <span id="leader-name" class="leader-name">-</span>
         <span id="leader-team" class="leader-team hidden"></span>
         <span id="leader-score" class="leader-score tabular">0</span>
         <span id="leader-combo" class="leader-combo tabular">0x</span>
       </div>
 
       <div class="bar-right">
-        <button id="btn-music-toggle" class="bar-btn active" type="button" aria-pressed="true">🎵 Music: ON</button>
-        <button id="btn-sfx-toggle" class="bar-btn" type="button" aria-pressed="true">🔊 SFX: ON</button>
-        <button id="btn-fullscreen" class="bar-btn" type="button">⛶ Fullscreen</button>
+        <button id="btn-music-toggle" class="bar-btn active" type="button" aria-pressed="true">Music: ON</button>
+        <button id="btn-sfx-toggle" class="bar-btn" type="button" aria-pressed="true">SFX: ON</button>
+        <button id="btn-fullscreen" class="bar-btn" type="button">Fullscreen</button>
         <a class="bar-btn" href="/leaderboard">← Leaderboard</a>
       </div>
     </header>
@@ -90,13 +91,13 @@
 
     <!-- Compact KO Graveyard Strip (Eliminated Finalists) -->
     <div id="ko-strip" class="ko-strip hidden" aria-label="Eliminated Finalists">
-      <span class="ko-strip-label">💀 KNOCKED OUT</span>
+      <span class="ko-strip-label">KNOCKED OUT</span>
       <div id="ko-strip-list" class="ko-strip-list"></div>
     </div>
 
     <!-- Collapsible Host Baraj Dock (PIN Protected) -->
     <div class="host-dock">
-      <button id="host-toggle-btn" class="host-toggle-btn" type="button">⚡ Host Baraj Controls</button>
+      <button id="host-toggle-btn" class="host-toggle-btn" type="button">Host Baraj Controls</button>
 
       <div id="host-panel" class="host-panel hidden">
         <form id="host-auth-form" class="host-row">
@@ -107,8 +108,8 @@
         </form>
 
         <div id="host-controls-row" class="host-row hidden">
-          <button id="btn-sync-start" class="ctrl-btn launch" type="button">🚀 Synced Start All (S4)</button>
-          <button id="btn-toggle-baraj" class="ctrl-btn baraj" type="button">⚡ Baraj: OFF</button>
+          <button id="btn-sync-start" class="ctrl-btn launch" type="button">Synced Start All (S4)</button>
+          <button id="btn-toggle-baraj" class="ctrl-btn baraj" type="button">Baraj: OFF</button>
           <button id="btn-reset-arena" class="ctrl-btn" type="button">↺ Clear Arena</button>
         </div>
       </div>

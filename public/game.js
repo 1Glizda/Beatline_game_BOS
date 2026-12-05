@@ -293,7 +293,7 @@
 
   function formatCompactScore(n) {
     const num = Number(n || 0);
-    if (num <= 0) return '—';
+    if (num <= 0) return '-';
     if (num >= 10000) return `${(num / 1000).toFixed(1)}k`;
     return num.toLocaleString();
   }
@@ -313,8 +313,16 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && nickname) {
       requestWakeLock();
+    } else if (document.visibilityState === 'hidden') {
+      // A call, notification or app switch mid-run: stop the song and hold the run on the pause card
+      // instead of letting tiles fall unseen (pauseRun ignores this outside a live, unpaused run)
+      pauseRun();
     }
   });
+
+  // Same query as the "Rotate your phone" cover in tactile.css: the cover hides the field, so the run must stop under it
+  const sidewaysPhone = window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 520px)');
+  sidewaysPhone.addEventListener('change', (e) => { if (e.matches) pauseRun(); });
 
   let ws = null;
   let wsConnected = false;
@@ -421,6 +429,8 @@
   const tileSprites = [null, null, null, null];
   const holdHeadSprites = [null, null, null, null];
   let clapTileSprite = null;
+  const releaseCapSprites = [];
+  const releaseCapLitSprites = [];
   let stripeZoneSprite = null;
   let stripeZoneHalfH = 60;
   const TILE_SPRITE_PAD = 4;
@@ -467,7 +477,7 @@
     if (lobbyLiteBtn) {
       lobbyLiteBtn.classList.toggle('active', liteMode);
       lobbyLiteBtn.setAttribute('aria-pressed', liteMode ? 'true' : 'false');
-      lobbyLiteBtn.textContent = liteMode ? '⚡ Lite ON' : '⚡ Lite';
+      lobbyLiteBtn.textContent = liteMode ? 'Lite ON' : 'Lite';
     }
   }
 
@@ -520,6 +530,7 @@
     if (combo !== lastHudComboVal) {
       lastHudComboVal = combo;
       hudCombo.textContent = `${combo}x`;
+      hudCombo.classList.toggle('is-zero', combo < 2); // a combo starts meaning something at 2
     }
     if (!hudMultBadge) return;
     const m = getComboMultiplier(combo);
@@ -763,7 +774,7 @@
 
     const fx = typeof xPos === 'number' ? xPos : cssWidth * 0.5;
     const fy = typeof yPos === 'number' ? yPos : beatLineY - 28;
-    addFloatingText(fx, fy, lives > 0 ? '💔 -1 LIFE' : '💀 WIPEOUT!', '#ff3b5c', 0.65);
+    if (lives > 0) addFloatingText(fx, fy, '-1 LIFE', '#ff3b5c', 0.65);
 
     if (lives <= 0) {
       triggerFail(reasonText);
@@ -803,6 +814,12 @@
     const baseApproach = (songCfg && songCfg.approachTime) || map.approachTime || 1.0;
     const scale = (liveConfig.rules && liveConfig.rules.globalSpeedScale) || 1.0;
     return Math.max(0.45, Math.min(2.2, baseApproach / scale));
+  }
+
+  // "20-Minute" from the host's configured trial length, so the copy never contradicts the clock
+  function trialLabel() {
+    const sec = Number(liveConfig.trialDurationSec) || 300;
+    return sec % 60 === 0 ? `${sec / 60}-Minute` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   }
 
   function applyLiveConfig(cfg) {
@@ -891,7 +908,11 @@
 
   function addFloatingText(x, y, text, color, life) {
     const slot = textCount < MAX_TEXTS ? textPool[textCount++] : textPool[0];
-    slot.x = x; slot.y = y; slot.text = text; slot.color = color;
+    // Keep labels above the brass rail (the ivory keys would swallow them) and fully on screen
+    const halfW = Math.min(cssWidth * 0.5, 7 + text.length * 5.5);
+    slot.x = Math.max(halfW, Math.min(cssWidth - halfW, x));
+    slot.y = Math.min(y, beatLineY - 28);
+    slot.text = text; slot.color = color;
     slot.life = life; slot.maxLife = life;
   }
 
@@ -967,9 +988,9 @@
   }
 
   function updateMuteButtons() {
-    const icon = audio.isMuted() ? '🔇' : '🔊';
-    hudMuteBtn.textContent = icon;
-    lobbyMuteBtn.textContent = icon;
+    const icon = audio.isMuted() ? '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>' : '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    hudMuteBtn.innerHTML = icon;
+    lobbyMuteBtn.innerHTML = icon;
   }
 
   function toggleMute() {
@@ -977,9 +998,26 @@
     updateMuteButtons();
   }
 
-  function showGifOverlay(key, durationMs = 1500) {
-    const url = audio.getGraphicUrl(key);
-    gifOverlayImg.src = url;
+  // Wipeout / stage clear: a neon banner drawn in HTML; a host-uploaded graphic still wins
+  const VERDICTS = {
+    fail: { title: 'Wipeout', sub: 'Your best score is saved', tone: 'fail' },
+    song_clear: { title: 'Stage clear', sub: 'Keep the combo going', tone: 'clear' }
+  };
+  function showGifOverlay(key, durationMs = 1500, text = null) {
+    const listed = audio.manifest && audio.manifest.gifs && audio.manifest.gifs[key];
+    // the stock badge SVGs are replaced by the banner; any other file the host drops in still shows
+    const custom = listed && !String(listed).split('?')[0].endsWith(`/${key}.svg`) ? listed : null;
+    const v = VERDICTS[key];
+    gifOverlayImg.hidden = Boolean(v && !custom);
+    if (custom || !v) gifOverlayImg.src = audio.getGraphicUrl(key);
+    gifOverlay.dataset.tone = v && !custom ? v.tone : '';
+    if (v) {
+      document.getElementById('verdict-title').textContent = (text && text.title) || v.title;
+      document.getElementById('verdict-sub').textContent = (text && text.sub) || v.sub;
+    }
+    gifOverlay.style.setProperty('--verdict-dur', `${durationMs}ms`);
+    gifOverlay.classList.add('hidden');
+    void gifOverlay.offsetWidth;
     gifOverlay.classList.remove('hidden');
     if (gifTimeout) clearTimeout(gifTimeout);
     gifTimeout = setTimeout(() => {
@@ -1117,6 +1155,30 @@
       hctx.textBaseline = 'middle';
       hctx.fillText('▲ HOLD', pad + cachedTileW * 0.5, py + pillH * 0.5 + 0.5);
       holdHeadSprites[l] = hc;
+
+      // RELEASE pill at the end of the hold: outlined while it comes down, filled when it is time to let go
+      const capW = Math.min(cachedTileW - 6, 76);
+      const capH = 22;
+      for (const lit of [false, true]) {
+        const cp = document.createElement('canvas');
+        cp.width = Math.ceil((capW + 8) * dpr);
+        cp.height = Math.ceil((capH + 8) * dpr);
+        const cctx = cp.getContext('2d');
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cctx.fillStyle = lit ? col : '#0b0f1a';
+        drawRoundedRectPath(cctx, 4, 4, capW, capH, capH / 2);
+        cctx.fill();
+        cctx.strokeStyle = lit ? '#ffffff' : col;
+        cctx.lineWidth = 2;
+        drawRoundedRectPath(cctx, 5, 5, capW - 2, capH - 2, capH / 2 - 1);
+        cctx.stroke();
+        cctx.fillStyle = lit ? (l === 2 ? '#ffffff' : '#070a12') : col;
+        cctx.font = '900 9px -apple-system, BlinkMacSystemFont, sans-serif';
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.fillText('RELEASE', 4 + capW / 2, 4 + capH / 2 + 0.5);
+        (lit ? releaseCapLitSprites : releaseCapSprites)[l] = { canvas: cp, w: capW + 8, h: capH + 8 };
+      }
     }
     clapTileSprite = buildSingleTileSprite('#24183d', '#ff2e9338', '#ff2e93', 2.5);
 
@@ -1217,8 +1279,10 @@
   }
 
   function resizeCanvas() {
-    cssWidth = window.innerWidth;
-    cssHeight = window.innerHeight;
+    // measure the fixed full-screen container: on iOS innerHeight lags behind the toolbar showing/hiding
+    const box = (canvas.parentElement || document.documentElement).getBoundingClientRect();
+    cssWidth = Math.round(box.width) || window.innerWidth;
+    cssHeight = Math.round(box.height) || window.innerHeight;
     dpr = computeTargetDpr();
 
     canvas.width = Math.floor(cssWidth * dpr);
@@ -1238,6 +1302,8 @@
   }
 
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
   syncLiteButtonUI();
   resizeCanvas();
 
@@ -1335,23 +1401,27 @@
         btn.dataset.stage = String(s);
         btn.disabled = !isUnlocked;
 
-        const top = document.createElement('div');
-        top.className = 'stage-card-top';
+        // Row: lane-coloured stage key | song + artist | best score or state
         const codeEl = document.createElement('span');
-        codeEl.className = 'stage-card-code';
-        codeEl.textContent = isUnlocked ? `S${s}` : `🔒 S${s}`;
-        const scoreEl = document.createElement('span');
-        scoreEl.className = `stage-card-score${sc > 0 ? '' : ' empty'}`;
-        scoreEl.textContent = sc > 0 ? sc.toLocaleString() : (isUnlocked ? 'READY' : 'LOCKED');
-        top.appendChild(codeEl);
-        top.appendChild(scoreEl);
-
+        codeEl.className = `stage-card-code lane-${(s - 1) % 4}`;
+        codeEl.textContent = `S${s}`;
+        const meta = document.createElement('span');
+        meta.className = 'stage-card-meta';
         const titleEl = document.createElement('span');
         titleEl.className = 'stage-card-title';
         titleEl.textContent = title;
+        const artistEl = document.createElement('span');
+        artistEl.className = 'stage-card-artist';
+        artistEl.textContent = (songCfg && songCfg.artist) || '';
+        meta.appendChild(titleEl);
+        meta.appendChild(artistEl);
+        const scoreEl = document.createElement('span');
+        scoreEl.className = `stage-card-score${sc > 0 ? '' : ' empty'}${isUnlocked ? '' : ' is-locked'}`;
+        scoreEl.textContent = sc > 0 ? sc.toLocaleString() : (isUnlocked ? 'Ready' : 'Locked');
 
-        btn.appendChild(top);
-        btn.appendChild(titleEl);
+        btn.appendChild(codeEl);
+        btn.appendChild(meta);
+        btn.appendChild(scoreEl);
         tournamentStageList.appendChild(btn);
       }
     }
@@ -1370,8 +1440,8 @@
         btn.disabled = !isUnlocked;
 
         const codeEl = document.createElement('span');
-        codeEl.className = 'rs-code';
-        codeEl.textContent = isUnlocked ? `S${s}` : `🔒`;
+        codeEl.className = `rs-code stage-card-code lane-${(s - 1) % 4}`;
+        codeEl.textContent = isUnlocked ? `S${s}` : ``;
         const scoreEl = document.createElement('span');
         scoreEl.className = 'rs-score';
         scoreEl.textContent = isUnlocked ? formatCompactScore(sc) : `S${s}`;
@@ -1434,11 +1504,24 @@
       lobbyStatusMsg.textContent = `Playtesting your edited chart (${draftBeatmap.notes.length} tiles). Scores stay local.`;
       lobbyStatusMsg.classList.add('live');
       startRunBtn.disabled = false;
-      startRunBtn.textContent = '▶ PLAYTEST EDITED CHART';
+      startRunBtn.textContent = 'PLAYTEST EDITED CHART';
       restartRunBtn.disabled = false;
       restartRunBtn.textContent = 'REPLAY DRAFT CHART';
       resultStatusNote.classList.remove('hidden');
-      resultStatusNote.textContent = 'Editor Draft Test — return to /editor to tweak tiles or save.';
+      resultStatusNote.textContent = 'Editor Draft Test: return to /editor to tweak tiles or save.';
+      return;
+    }
+
+    // No server: say so, instead of a stale "Waiting for Host" that sends people looking for the host
+    if (!wsConnected && !isTutorial) {
+      lobbyStatusMsg.textContent = wsLostOnce
+        ? 'Not connected to the game. Check you are on the party Wi-Fi; it reconnects by itself.'
+        : 'Connecting to the game…';
+      lobbyStatusMsg.classList.add('ended');
+      startRunBtn.disabled = true;
+      restartRunBtn.disabled = true;
+      resultStatusNote.classList.remove('hidden');
+      resultStatusNote.textContent = lobbyStatusMsg.textContent;
       return;
     }
 
@@ -1479,7 +1562,7 @@
         resultStatusNote.textContent = 'Session paused by Host.';
       }
     } else if (st === 'finished' || (st === 'running' && rem <= 0)) {
-      lobbyStatusMsg.textContent = '5-Minute Time Trial Finished!';
+      lobbyStatusMsg.textContent = `${trialLabel()} Time Trial Finished!`;
       lobbyStatusMsg.classList.add('ended');
       startRunBtn.disabled = true;
       if (!isTutorial) {
@@ -1492,7 +1575,7 @@
         finishRunTimeUp();
       }
     } else {
-      lobbyStatusMsg.textContent = 'Waiting for Host to start the 5-minute clock…';
+      lobbyStatusMsg.textContent = `Waiting for Host to start the ${trialLabel().toLowerCase()} clock…`;
       startRunBtn.disabled = true;
       if (!isTutorial) {
         restartRunBtn.disabled = true;
@@ -1507,25 +1590,54 @@
       resultStatusNote.classList.remove('hidden');
       resultStatusNote.textContent = (freePlay || (st === 'running' && rem > 0))
         ? 'Ready to play! Tap Back to Lobby to pick a song.'
-        : 'Practice mode — scores are not submitted to the leaderboard.';
+        : 'Practice mode: scores are not submitted to the leaderboard.';
     }
   }
+
+  // iOS can leave a socket "open" but dead after the phone locks or Safari is backgrounded: no close
+  // event ever fires, so the lobby stays frozen on stale state (e.g. "Waiting for Host" while the clock runs).
+  let lastServerMsgAt = 0;
+  let wsLostOnce = false;
+  function forceReconnect() {
+    const old = ws;
+    ws = null;
+    wsConnected = false;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    try { if (old) old.close(); } catch (_) {}
+    connectWebSocket();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') forceReconnect();
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) forceReconnect(); });
+  // While the clock runs the server pushes timer_sync to phones every 5 s; silence for 12 s means a dead socket
+  setInterval(() => {
+    if (wsConnected && serverGameState.timerStatus === 'running' && Date.now() - lastServerMsgAt > 12000) {
+      forceReconnect();
+    }
+  }, 4000);
 
   function connectWebSocket() {
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${window.location.host}`);
+    const sock = new WebSocket(`${proto}//${window.location.host}`);
+    ws = sock;
+    lastServerMsgAt = Date.now();
 
     ws.addEventListener('open', () => {
+      if (sock !== ws) return;
       wsConnected = true;
+      syncUiWithGameState();
       if (nickname) {
         sendWs({ type: 'join', playerId, nickname, team });
       }
     });
 
     ws.addEventListener('message', (event) => {
+      if (sock !== ws) return;
+      lastServerMsgAt = Date.now();
       let msg;
       try {
         msg = JSON.parse(event.data);
@@ -1571,7 +1683,7 @@
           if (serverGameState.timerStatus !== 'running') {
             serverGameState.timerStatus = 'running';
           }
-          showAnnouncement('⚡ BARAJ ARENA — MEGALOVANIA!');
+          showAnnouncement('BARAJ ARENA · MEGALOVANIA!');
           if (uiScreen === 'lobby' || uiScreen === 'result' || runActive) {
             runActive = false;
             stageReady = false;
@@ -1609,7 +1721,10 @@
     });
 
     ws.addEventListener('close', () => {
+      if (sock !== ws) return; // an old socket we replaced on purpose
       wsConnected = false;
+      wsLostOnce = true;
+      syncUiWithGameState();
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(connectWebSocket, 1500);
     });
@@ -1639,6 +1754,12 @@
 
   function pauseRun() {
     if (!runActive || !stageReady || runPaused || transitionBreather) return;
+    // A finger on a hold cannot be followed across the pause (it lifts, or the OS cancels the touch
+    // when a call or notification comes in): bank the hold instead of charging a life for the release
+    for (let i = firstActiveTileIdx; i < tiles.length; i += 1) {
+      if (tiles[i].holding) completeHoldTile(tiles[i], false);
+    }
+    if (!runActive || transitionBreather) return; // that hold was the song's last note
     runPaused = true;
     pausedSongTime = songTime;
     audio.stopTrack();
@@ -1660,7 +1781,8 @@
     const ok = await runStartCountdown();
     if (!ok || !runActive || !runPaused) return;
 
-    songTime = pausedSongTime;
+    // step back a little so a tile that was on the line when paused can be read and hit again
+    songTime = pausedSongTime > 0 ? Math.max(0, pausedSongTime - 1.2) : pausedSongTime;
     runPaused = false;
     emitBarajEvent('resume', 0);
     if (currentSong && audio.hasCustomTrack(currentSong.audioKey)) {
@@ -1945,9 +2067,10 @@
     pendingTrackAudioKey = null;
     audio.stopTrack();
     audio.playSfx('song_clear');
-    showGifOverlay('song_clear', 1700);
 
     if (isTutorial || isDraftTest) {
+      // banner first, then the result card (so the banner never covers the card)
+      showGifOverlay('song_clear', 1200, { title: isDraftTest ? 'Cleared' : 'Well done', sub: isDraftTest ? 'Your draft plays through' : 'Tutorial complete' });
       runActive = false;
       stageReady = false;
       transitionBreather = false;
@@ -1961,9 +2084,12 @@
       resultStage.textContent = isDraftTest ? 'DRAFT' : 'TUT';
       resultRank.textContent = isDraftTest ? 'Editor' : 'Practice';
       renderResultBreakdown();
-      resultShownAt = performance.now();
-      showScreen('result');
-      syncUiWithGameState();
+      setTimeout(() => {
+        if (runActive || uiScreen !== 'playing') return;
+        resultShownAt = performance.now();
+        showScreen('result');
+        syncUiWithGameState();
+      }, 1200);
       return;
     }
 
@@ -1994,19 +2120,22 @@
     }
 
     stageBannerTitle.textContent = nextBannerTitle;
-    stageBanner.classList.remove('hidden');
+    const k = stageBannerKicker.textContent;
+    const shortTitle = serverGameState.tieBreakerMode ? 'Overdrive' : k.startsWith('ALL 3') ? 'All 3 cleared' : wasOverdrive ? 'Overdrive clear' : 'Stage clear';
+    const oneLife = speedMultiplier > 1.001 ? ' · 1 life' : '';
+    showGifOverlay('song_clear', 2000, { title: shortTitle, sub: `Next: ${nextBannerTitle}${oneLife}` });
 
     // Overdrive = 1-Heart Sudden Death! Normal progression recovers +1 life up to MAX_LIVES.
     if (speedMultiplier > 1.001) {
       lives = 1;
       renderLivesUI();
-      addFloatingText(cssWidth * 0.5, beatLineY - 60, '⚡ OVERDRIVE · 1 HEART!', '#ff2e93', 1.0);
+      addFloatingText(cssWidth * 0.5, beatLineY - 60, 'OVERDRIVE · 1 HEART!', '#ff2e93', 1.0);
     } else if (lives < MAX_LIVES) {
       const healedIdx = lives;
       lives += 1;
       renderLivesUI(healedIdx, 'healing');
       audio.playSfx('life_heal');
-      addFloatingText(cssWidth * 0.5, beatLineY - 60, '❤️ +1 LIFE!', '#ffd166', 0.85);
+      addFloatingText(cssWidth * 0.5, beatLineY - 60, '+1 LIFE!', '#ffd166', 0.85);
     }
 
     // Save completed stage score to device & unlock the next stage immediately!
@@ -2043,7 +2172,7 @@
     triggerHaptic([32, 28, 52]);
     if (damageVignette) damageVignette.classList.remove('flash', 'low-life');
     stageBanner.classList.add('hidden');
-    showGifOverlay('fail', 1800);
+    showGifOverlay('fail', 900);
 
     if (!isTutorial && !isDraftTest) {
       // Save current stage's score at the point of death without resetting other stages
@@ -2064,7 +2193,7 @@
     resultBadge.className = 'result-badge fail';
     resultReason.textContent = reasonText;
     if (resultScoreLabel) {
-      resultScoreLabel.textContent = isTutorial ? 'TUTORIAL SCORE' : isDraftTest ? 'DRAFT SCORE' : `S${currentStage} SCORE`;
+      resultScoreLabel.textContent = isTutorial ? 'Tutorial score' : isDraftTest ? 'Draft score' : `S${currentStage} score`;
     }
     resultScore.textContent = (isTutorial || isDraftTest ? runScore : stageScore).toLocaleString();
     resultBest.textContent = bestScore.toLocaleString();
@@ -2072,10 +2201,17 @@
     resultRank.textContent = isDraftTest ? 'Editor' : isTutorial ? 'Practice' : '…';
     renderResultBreakdown();
 
-    resultShownAt = performance.now();
-    showScreen('result');
-    syncUiWithGameState();
+    // Let the WIPEOUT stamp and the blinking missed tile land on the field first, then bring in the card
+    if (failRevealTimer) clearTimeout(failRevealTimer);
+    failRevealTimer = setTimeout(() => {
+      failRevealTimer = null;
+      if (runActive || uiScreen !== 'playing') return; // a new run or another screen took over meanwhile
+      resultShownAt = performance.now();
+      showScreen('result');
+      syncUiWithGameState();
+    }, 900);
   }
+  let failRevealTimer = null;
 
   function finishRunTimeUp() {
     cancelCountdown();
@@ -2106,8 +2242,8 @@
 
     resultBadge.textContent = "TIME'S UP!";
     resultBadge.className = 'result-badge done';
-    resultReason.textContent = '5-Minute Time Trial Completed!';
-    if (resultScoreLabel) resultScoreLabel.textContent = `S${currentStage} SCORE`;
+    resultReason.textContent = `${trialLabel()} Time Trial Completed!`;
+    if (resultScoreLabel) resultScoreLabel.textContent = `S${currentStage} score`;
     resultScore.textContent = stageScore.toLocaleString();
     resultBest.textContent = bestScore.toLocaleString();
     resultStage.textContent = `S${currentStage}`;
@@ -2428,6 +2564,9 @@
     const y = e.clientY - canvasRectTop;
     const lane = Math.min(3, Math.max(0, Math.floor((x / cssWidth) * 4)));
 
+    // Keep receiving this finger's move/up even if it slides over the HUD or off the canvas,
+    // so a hold is not left stuck or dropped (touch already does this implicitly; mouse and pen do not)
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     pointerToLane.set(e.pointerId, lane);
     laneActivePointers[lane].add(e.pointerId);
     handleLaneTap(lane, x, y, e.pointerId);
@@ -2453,7 +2592,7 @@
       pointerToLane.delete(e.pointerId);
     }
 
-    if (!runActive || !stageReady || transitionBreather) return;
+    if (!runActive || !stageReady || transitionBreather || runPaused) return;
 
     for (let i = firstActiveTileIdx; i < tiles.length; i += 1) {
       const t = tiles[i];
@@ -2605,7 +2744,7 @@
 
     const pxPerSec = currentSong ? (beatLineY / getEffectiveApproachTime(currentSong)) : 600;
 
-    // Update gameplay clock & backing events (sample-accurate hardware audio clock — 100% constant tile velocity!)
+    // Update gameplay clock & backing events (sample-accurate hardware audio clock, 100% constant tile velocity!)
     if (runActive && currentSong && stageReady && !transitionBreather && !runPaused) {
       const prevSongTime = songTime;
       if (pendingTrackAudioKey) {
@@ -2646,7 +2785,7 @@
         } else if (songTime < 9.7) {
           setTutorialTip('Nice! Watch for one more ▲ HOLD tile!');
         } else {
-          setTutorialTip('Final O-I-I-A-I combo — finish strong!');
+          setTutorialTip('Final O-I-I-A-I combo, finish strong!');
         }
       }
 
@@ -2905,39 +3044,37 @@
           const ribbonTop = Math.min(topY, drawBottom - 8);
           const ribbonH = Math.max(8, drawBottom - ribbonTop);
 
-          // 1. Narrow glowing lane-colored ribbon body + side rails + inner white core
-          ctx.fillStyle = t.holding ? `${laneColor}aa` : `${laneColor}44`;
-          ctx.fillRect(beamX, ribbonTop, beamW, ribbonH);
-          ctx.fillStyle = t.holding ? '#ffffff' : laneColor;
-          ctx.fillRect(beamX, ribbonTop, 2.5, ribbonH);
-          ctx.fillRect(beamX + beamW - 2.5, ribbonTop, 2.5, ribbonH);
-          ctx.fillStyle = t.holding ? '#ffffff' : 'rgba(255, 255, 255, 0.72)';
-          const coreW = t.holding ? 6 : 3.5;
-          ctx.fillRect(beamCx - coreW * 0.5, ribbonTop + 6, coreW, Math.max(2, ribbonH - 10));
+          // 1. Rounded lane-coloured ribbon with side rails and a white core (brighter while held)
+          ctx.fillStyle = t.holding ? `${laneColor}99` : `${laneColor}38`;
+          drawRoundedRectPath(ctx, beamX, ribbonTop, beamW, ribbonH, Math.min(8, beamW / 2));
+          ctx.fill();
+          ctx.strokeStyle = t.holding ? '#ffffff' : laneColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = t.holding ? '#ffffff' : 'rgba(255, 255, 255, 0.6)';
+          const coreW = t.holding ? 5 : 3;
+          ctx.fillRect(beamCx - coreW * 0.5, ribbonTop + 12, coreW, Math.max(2, ribbonH - 18));
 
-          // 2. Stacked upward chevrons (▲) pointing toward the release cap (single batched path)
-          const chevStart = drawBottom - 16;
-          const chevEnd = ribbonTop + 18;
+          // 2. A few chevrons pointing up to RELEASE (sparser than before, so the ribbon reads as one piece)
+          const chevStart = drawBottom - 22;
+          const chevEnd = ribbonTop + 30;
           if (chevStart >= chevEnd) {
-            const chevHalfW = Math.max(5, Math.round(beamW * 0.28));
+            const chevHalfW = Math.max(5, Math.round(beamW * 0.26));
             ctx.beginPath();
-            for (let cy = chevStart; cy >= chevEnd; cy -= 28) {
+            for (let cy = chevStart; cy >= chevEnd; cy -= 48) {
               ctx.moveTo(beamCx - chevHalfW, cy + 5);
               ctx.lineTo(beamCx, cy - 3);
               ctx.lineTo(beamCx + chevHalfW, cy + 5);
             }
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = t.holding ? 2.8 : 2.1;
+            ctx.strokeStyle = t.holding ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 2.2;
             ctx.stroke();
           }
 
-          // 3. Bright top release cap pill (lane-colored with white core!)
-          const capW = Math.min(tileW - 4, Math.round(beamW * 1.3));
-          const capX = beamCx - capW * 0.5;
-          ctx.fillStyle = t.holding ? '#ffffff' : laneColor;
-          ctx.fillRect(capX, ribbonTop - 3, capW, 10);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(capX + 4, ribbonTop, capW - 8, 4);
+          // 3. RELEASE pill at the end; it fills in when the end is about to reach the Beat Line
+          const letGo = t.holding && (beatLineY - topY) < 70;
+          const cap = (letGo ? releaseCapLitSprites : releaseCapSprites)[t.lane];
+          if (cap) ctx.drawImage(cap.canvas, beamCx - cap.w / 2, ribbonTop - cap.h / 2, cap.w, cap.h);
 
           if (!t.holding) {
             // 4. Dedicated lane-colored HOLD head sprite + aiming target stripe
@@ -3033,7 +3170,7 @@
     // 9. Floating Accuracy Text
     if (textCount > 0) {
       ctx.textAlign = 'center';
-      ctx.font = '800 14px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
       for (let i = 0; i < textCount; i += 1) {
         const f = textPool[i];
         ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
@@ -3191,6 +3328,8 @@
     const safePct = Number.isFinite(pct) ? pct : 100;
     audio.setUserVfxVolume(safePct / 100);
     if (comboVolSlider) comboVolSlider.value = String(safePct);
+    // custom slider track fill (iOS ignores accent-color on range inputs)
+    for (const el of [comboVolSlider, pauseComboVolSlider]) if (el) el.style.setProperty('--fill', `${safePct}%`);
     if (comboVolVal) comboVolVal.textContent = `${safePct}%`;
     if (pauseComboVolSlider) pauseComboVolSlider.value = String(safePct);
     if (pauseComboVolVal) pauseComboVolVal.textContent = `${safePct}%`;

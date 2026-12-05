@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BeatLine Party — Live Leaderboard</title>
+  <title>BeatLine Party · Live Leaderboard</title>
   <link rel="stylesheet" href="/leaderboard.css">
+  <link rel="stylesheet" href="/tactile.css">
 </head>
 <body>
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -40,7 +41,7 @@
       </div>
 
       <div class="clock-block">
-        <span class="clock-label">5-MINUTE TIME TRIAL</span>
+        <span id="clock-label" class="clock-label">5-MINUTE TIME TRIAL</span>
         <div id="giant-timer" class="giant-timer tabular">05:00</div>
       </div>
     </header>
@@ -99,9 +100,9 @@
             <div class="tier-row"><span class="dot white"></span><span>MEH (Tile Hit)</span><strong id="leg-meh-pts" class="tabular">100 pts</strong></div>
           </div>
           <div id="stages-mini" class="stages-mini">
-            <div><span class="stg">S1</span> Robert Miles — Children</div>
-            <div><span class="stg">S2</span> Michael Jackson — Billie Jean</div>
-            <div><span class="stg">S3</span> Avy — Instrumentala Criminala 2009</div>
+            <div><span class="stg">S1</span> Robert Miles · Children</div>
+            <div><span class="stg">S2</span> Michael Jackson · Billie Jean</div>
+            <div><span class="stg">S3</span> Avy · Instrumentala Criminala 2009</div>
             <div><span class="stg baraj">S4</span> Megalovania (Baraj / Bonus)</div>
           </div>
         </div>
@@ -110,7 +111,7 @@
 
     <!-- Collapsible Host Control Bar -->
     <div class="host-dock">
-      <button id="host-toggle-btn" class="host-toggle-btn" type="button">⚙ Host Controls</button>
+      <button id="host-toggle-btn" class="host-toggle-btn" type="button">Host Controls</button>
 
       <div id="host-panel" class="host-panel hidden">
         <!-- PIN Auth View -->
@@ -123,14 +124,14 @@
 
         <!-- Unlocked Controls View -->
         <div id="host-controls-row" class="host-controls-row hidden">
-          <button id="btn-start-pause" class="ctrl-btn primary" type="button">▶ Start Timer</button>
-          <button id="btn-reset-timer" class="ctrl-btn" type="button">↺ Reset 5:00</button>
-          <button id="btn-tiebreaker" class="ctrl-btn baraj" type="button">⚡ Baraj: OFF</button>
-          <a id="btn-baraj-arena" class="ctrl-btn baraj" href="/baraj" style="text-decoration:none;">📺 Baraj Arena</a>
-          <button id="btn-reset-board" class="ctrl-btn danger" type="button">🗑 Reset Leaderboard</button>
+          <button id="btn-start-pause" class="ctrl-btn primary" type="button">Start Timer</button>
+          <button id="btn-reset-timer" class="ctrl-btn" type="button">↺ Reset Clock</button>
+          <button id="btn-tiebreaker" class="ctrl-btn baraj" type="button">Baraj: OFF</button>
+          <a id="btn-baraj-arena" class="ctrl-btn baraj" href="/baraj" style="text-decoration:none;">Baraj Arena</a>
+          <button id="btn-reset-board" class="ctrl-btn danger" type="button">Reset Leaderboard</button>
           <button id="btn-confirm-reset" class="ctrl-btn danger-confirm hidden" type="button">Confirm Wipe All?</button>
           <button id="btn-cancel-reset" class="ctrl-btn hidden" type="button">Cancel</button>
-          <button id="btn-fullscreen" class="ctrl-btn" type="button">⛶ Fullscreen</button>
+          <button id="btn-fullscreen" class="ctrl-btn" type="button">Fullscreen</button>
         </div>
       </div>
     </div>

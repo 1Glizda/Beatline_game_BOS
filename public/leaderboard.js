@@ -157,11 +157,11 @@
 
     const teamSuffix = ev.team ? ` [${ev.team}]` : '';
     if (isLeader) {
-      hypeKicker.textContent = '👑 NEW #1!';
+      hypeKicker.textContent = 'NEW #1!';
       hypeMain.textContent = `${ev.nickname || 'Player'}${teamSuffix}`;
       hypeSub.textContent = `${Number(ev.score || 0).toLocaleString()} pts`;
     } else {
-      hypeKicker.textContent = `🔥 ${Number(ev.combo || 50)}x ON FIRE!`;
+      hypeKicker.textContent = `${Number(ev.combo || 50)}x ON FIRE!`;
       hypeMain.textContent = `${ev.nickname || 'Player'}${teamSuffix}`;
       hypeSub.textContent = `${Number(ev.score || 0).toLocaleString()} pts`;
     }
@@ -186,6 +186,12 @@
 
   function applyPublicConfig(cfg) {
     if (!cfg) return;
+    if (cfg.trialDurationSec) {
+      const sec = Number(cfg.trialDurationSec);
+      const label = document.getElementById('clock-label');
+      if (label) label.textContent = sec % 60 === 0 ? `${sec / 60}-MINUTE TIME TRIAL` : 'TIME TRIAL';
+      btnResetTimer.textContent = `↺ Reset ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    }
     if (cfg.eventTitle && brandTitle) {
       brandTitle.textContent = cfg.eventTitle;
     }
@@ -214,7 +220,7 @@
           badge.textContent = `S${k}`;
           row.appendChild(badge);
           const suffix = s.enabled === false ? ' (Disabled)' : '';
-          row.appendChild(document.createTextNode(` ${s.artist} — ${s.title}${suffix}`));
+          row.appendChild(document.createTextNode(` ${s.artist} · ${s.title}${suffix}`));
           stagesMini.appendChild(row);
         }
       }
@@ -335,7 +341,7 @@
       thStageScores.textContent = isBaraj ? 'STAGE SCORES (S1–S4)' : 'STAGE SCORES (S1–S3)';
     }
     if (boardTitle) {
-      boardTitle.textContent = isFinished ? '🏆 FINAL TOURNAMENT RESULTS' : 'LIVE RANKINGS';
+      boardTitle.textContent = isFinished ? 'FINAL TOURNAMENT RESULTS' : 'LIVE RANKINGS';
     }
     if (boardSub) {
       const stageRange = isBaraj ? 'S1 + S2 + S3 + S4' : 'S1 + S2 + S3';
@@ -347,14 +353,14 @@
     barajBadge.classList.toggle('hidden', !localGameState.tieBreakerMode);
 
     if (st === 'running') {
-      btnStartPause.textContent = '⏸ Pause Timer';
+      btnStartPause.textContent = 'Pause Timer';
     } else if (st === 'paused') {
-      btnStartPause.textContent = '▶ Resume Timer';
+      btnStartPause.textContent = 'Resume Timer';
     } else {
-      btnStartPause.textContent = '▶ Start Timer';
+      btnStartPause.textContent = 'Start Timer';
     }
 
-    btnTiebreaker.textContent = localGameState.tieBreakerMode ? '⚡ Baraj: ON' : '⚡ Baraj: OFF';
+    btnTiebreaker.textContent = localGameState.tieBreakerMode ? 'Baraj: ON' : 'Baraj: OFF';
     btnTiebreaker.classList.toggle('active', localGameState.tieBreakerMode);
 
     updateClockDisplay();
@@ -443,7 +449,7 @@
         lbl.textContent = `S${s}`;
         const num = document.createElement('span');
         num.className = 'ss-val';
-        num.textContent = val > 0 ? val.toLocaleString() : '—';
+        num.textContent = val > 0 ? val.toLocaleString() : '-';
         pill.appendChild(lbl);
         pill.appendChild(num);
         stageRow.appendChild(pill);

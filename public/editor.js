@@ -255,7 +255,7 @@
     isPlaying = false;
     activeRecordKeys.clear();
     if (resetBtn) {
-      btnPlay.textContent = '▶ Play';
+      btnPlay.textContent = 'Play';
     }
   }
 
@@ -287,7 +287,7 @@
     playheadSec = offset;
     prevPlayheadSec = offset;
     isPlaying = true;
-    btnPlay.textContent = '⏸ Pause';
+    btnPlay.textContent = 'Pause';
 
     src.onended = () => {
       if (activeSource === src) {
@@ -372,7 +372,7 @@
           phaseSec,
           beatmap: draft
         }));
-        draftStatus.textContent = '💾 Draft saved';
+        draftStatus.textContent = 'Draft saved';
         draftStatus.classList.add('saved');
       } catch (_) {}
     }, 280);
@@ -399,14 +399,14 @@
     const overlapPairs = countOverlapPairs();
     if (overlapPairs === 0) {
       overlapBadge.className = 'status-pill ok';
-      overlapBadge.textContent = '✓ 0 Overlaps';
+      overlapBadge.textContent = '0 Overlaps';
     } else {
       overlapBadge.className = 'status-pill bad';
-      overlapBadge.textContent = `⚠ ${overlapPairs} Overlap${overlapPairs > 1 ? 's' : ''}`;
+      overlapBadge.textContent = `${overlapPairs} Overlap${overlapPairs > 1 ? 's' : ''}`;
     }
 
     const holdCount = notes.filter((n) => (n.hold || 0) > 0).length;
-    const minGapStr = Number.isFinite(minGap) ? `${minGap.toFixed(3)}s` : '—';
+    const minGapStr = Number.isFinite(minGap) ? `${minGap.toFixed(3)}s` : '-';
     metaCounts.textContent = `${notes.length} tiles · ${holdCount} holds · minGap: ${minGapStr} (safe ≥ ${minSafe.toFixed(2)}s)`;
     updateInspector();
     if (saveDraft) scheduleDraftSave();
@@ -525,7 +525,7 @@
     loopA = null;
     loopB = null;
     loopEnabled = false;
-    btnLoop.textContent = '🔁 Loop: OFF';
+    btnLoop.textContent = 'Loop: OFF';
     btnLoop.classList.remove('active');
     playheadSec = 0;
     waveformPeaks = null;
@@ -586,7 +586,7 @@
     }));
 
     if (restoredDraft) {
-      draftStatus.textContent = '📝 Draft restored';
+      draftStatus.textContent = 'Draft restored';
       draftStatus.classList.add('saved');
     } else {
       draftStatus.textContent = 'Official chart';
@@ -1350,7 +1350,7 @@
       const data = await res.json();
       if (currentSongId !== songId) return;
       const list = Array.isArray(data.submissions) ? data.submissions : [];
-      btnToggleSubs.textContent = `📋 Submissions (${list.length})`;
+      btnToggleSubs.textContent = `Submissions (${list.length})`;
       renderSubmissionsList(list);
     } catch (_) {}
   }
@@ -1360,7 +1360,7 @@
     if (!list.length) {
       const empty = document.createElement('div');
       empty.className = 'subs-empty';
-      empty.textContent = 'No submissions yet for this song. Edit tiles and click 📤 Submit Chart!';
+      empty.textContent = 'No submissions yet for this song. Edit tiles and click Submit Chart!';
       submissionsList.appendChild(empty);
       return;
     }
@@ -1380,7 +1380,7 @@
       if (sub.promotedAt) {
         const badge = document.createElement('span');
         badge.className = 'sub-badge';
-        badge.textContent = '★ OFFICIAL';
+        badge.textContent = 'OFFICIAL';
         top.appendChild(badge);
       }
 
@@ -1404,13 +1404,13 @@
       const playBtn = document.createElement('button');
       playBtn.className = 'btn sm accent';
       playBtn.type = 'button';
-      playBtn.textContent = '▶ Playtest';
+      playBtn.textContent = 'Playtest';
       playBtn.addEventListener('click', () => playtestSubmission(sub.id));
 
       const promoteBtn = document.createElement('button');
       promoteBtn.className = 'btn sm warn';
       promoteBtn.type = 'button';
-      promoteBtn.textContent = '⭐ Set Official';
+      promoteBtn.textContent = 'Set Official';
       promoteBtn.addEventListener('click', () => requestPromoteSubmission(sub.id));
 
       actions.append(loadBtn, playBtn, promoteBtn);
@@ -1419,7 +1419,7 @@
         const delBtn = document.createElement('button');
         delBtn.className = 'btn sm danger';
         delBtn.type = 'button';
-        delBtn.textContent = '🗑';
+        delBtn.textContent = '';
         delBtn.title = 'Delete submission';
         delBtn.addEventListener('click', () => deleteSubmission(sub.id));
         actions.appendChild(delBtn);
@@ -1746,13 +1746,13 @@
   });
   btnLoop.addEventListener('click', () => {
     loopEnabled = !loopEnabled;
-    btnLoop.textContent = loopEnabled ? '🔁 Loop: ON' : '🔁 Loop: OFF';
+    btnLoop.textContent = loopEnabled ? 'Loop: ON' : 'Loop: OFF';
     btnLoop.classList.toggle('active', loopEnabled);
   });
 
   btnHitTicks.addEventListener('click', () => {
     hitTicksEnabled = !hitTicksEnabled;
-    btnHitTicks.textContent = hitTicksEnabled ? '🔔 Ticks' : '🔕 Ticks';
+    btnHitTicks.textContent = hitTicksEnabled ? 'Ticks' : 'Ticks';
     btnHitTicks.classList.toggle('active', hitTicksEnabled);
   });
 
@@ -2243,15 +2243,15 @@
       mTimePill.textContent = timeText;
       mLastTimeText = timeText;
     }
-    const playIcon = isPlaying ? '⏸' : '▶';
+    const playIcon = isPlaying ? '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 13 8-13 8V4z"/></svg>';
     if (playIcon !== mLastPlayIcon) {
-      btnMPlay.textContent = playIcon;
+      btnMPlay.innerHTML = playIcon;
       mLastPlayIcon = playIcon;
     }
     const bad = overlapBadge.classList.contains('bad');
     if (bad !== mLastFixBad) {
       btnMFix.classList.toggle('bad', bad);
-      btnMFix.textContent = bad ? '⚠ Fix' : '✨ Fix';
+      btnMFix.textContent = bad ? 'Fix' : 'Fix';
       mLastFixBad = bad;
     }
 
@@ -2263,7 +2263,7 @@
         hintText = '● REC · tap or hold the lanes';
         hintRec = true;
       } else {
-        hintText = 'Press ▶, then tap or hold the lanes';
+        hintText = 'Press , then tap or hold the lanes';
       }
     } else if (!sel) {
       hintText = 'Swipe to scrub · tap a lane to add a tile';
@@ -2519,7 +2519,7 @@
         recomputeValidationAndUI();
       } else {
         mLaneGlow[st.lane] = 1;
-        showToast('Press ▶ Play first, then tap or hold the lanes');
+        showToast('Press Play first, then tap or hold the lanes');
       }
       return;
     }

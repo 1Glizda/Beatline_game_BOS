@@ -810,7 +810,7 @@
       playArenaSfx('showdown');
       showKoBanner(
         'kind-showdown',
-        '⚔️ FINAL 2 SHOWDOWN!',
+        'FINAL 2 SHOWDOWN!',
         `${aliveList[0].nickname}  vs  ${aliveList[1].nickname}`,
         'LAST ONE STANDING WINS!',
         4200
@@ -903,7 +903,7 @@
       currentBarajLeaderId = top.playerId;
       top.leadPulse = 1.0;
       if (hadLeader && alive >= 2) {
-        showKoBanner('kind-showdown', '👑 NEW #1!', `${top.nickname}${top.team ? ` [${top.team}]` : ''}`, `${top.score.toLocaleString()} pts`, 2200);
+        showKoBanner('kind-showdown', 'NEW #1!', `${top.nickname}${top.team ? ` [${top.team}]` : ''}`, `${top.score.toLocaleString()} pts`, 2200);
       }
     }
 
@@ -1047,7 +1047,7 @@
       }
 
       if (b.combo >= 50 && b.combo % 50 === 0) {
-        showKoBanner('kind-fire', `🔥 ${b.combo}x ON FIRE!`, `${b.nickname}${b.team ? ` [${b.team}]` : ''}`, `${b.score.toLocaleString()} pts`, 2600);
+        showKoBanner('kind-fire', `${b.combo}x ON FIRE!`, `${b.nickname}${b.team ? ` [${b.team}]` : ''}`, `${b.score.toLocaleString()} pts`, 2600);
       }
     } else if (action === 'hold_end') {
       b.activeHolds.delete(lane);
@@ -1076,7 +1076,7 @@
         const laneW = b.lastBox.w / 4;
         const cx = b.lastBox.x + lane * laneW + laneW * 0.5;
         const cy = b.lastBox.y + cachedHeaderH + cachedBeatLineRelY;
-        addFloatText(cx, cy - 18, '-1 ♥', '#ff3b5c', Math.max(12, Math.round(b.lastBox.w * 0.06)), 0.58);
+        addFloatText(cx, cy - 18, '-1 LIFE', '#ff3b5c', Math.max(12, Math.round(b.lastBox.w * 0.06)), 0.58);
       }
     } else if (action === 'eliminated') {
       b.status = 'eliminated';
@@ -1088,7 +1088,7 @@
       playArenaSfx('ko');
       showKoBanner(
         'kind-ko',
-        `💀 OUT #${rankOut}`,
+        `OUT #${rankOut}`,
         `${b.nickname}${b.team ? ` [${b.team}]` : ''}`,
         `${b.score.toLocaleString()} pts`,
         3200
@@ -1354,7 +1354,7 @@
       ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('⏸ PAUSED', ox + w * 0.5, py + pillH * 0.5 + 0.5);
+      ctx.fillText('PAUSED', ox + w * 0.5, py + pillH * 0.5 + 0.5);
     } else if (isLastLife || (isAlive && b.speed > 1.001)) {
       const isOd = b.speed > 1.001;
       const blink = 0.68 + 0.32 * Math.sin(nowSec * 9);
@@ -1366,18 +1366,18 @@
       ctx.font = '900 10px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(isOd ? `⚡ ${b.speed.toFixed(1)}x · 1 LIFE` : '⚠ 1 LIFE', ox + w * 0.5, playY + 15.5);
+      ctx.fillText(isOd ? `${b.speed.toFixed(1)}x · 1 LIFE` : '1 LIFE', ox + w * 0.5, playY + 15.5);
       ctx.globalAlpha = 1;
     }
 
-    // 6. Top Header Strip (painted cleanly over playfield edge — zero ctx.clip needed!)
+    // 6. Top Header Strip (painted cleanly over playfield edge, zero ctx.clip needed!)
     ctx.fillStyle = isLeader ? '#1d1924' : '#111728';
     ctx.fillRect(ox, oy, w, headerH);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.fillRect(ox, oy + headerH - 1, w, 1);
 
     const pad = 8;
-    const rankStr = isLeader ? '👑#1' : `#${rankIndex + 1}`;
+    const rankStr = isLeader ? '#1' : `#${rankIndex + 1}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = '900 12px -apple-system, BlinkMacSystemFont, sans-serif';
@@ -1724,7 +1724,7 @@
       timerStatus: gs.timerStatus || 'idle',
       tieBreakerMode: Boolean(gs.tieBreakerMode)
     };
-    btnToggleBaraj.textContent = localGameState.tieBreakerMode ? '⚡ Baraj: ON' : '⚡ Baraj: OFF';
+    btnToggleBaraj.textContent = localGameState.tieBreakerMode ? 'Baraj: ON' : 'Baraj: OFF';
     btnToggleBaraj.classList.toggle('active', localGameState.tieBreakerMode);
   }
 
@@ -1811,7 +1811,7 @@
     if (!musicEnabled) {
       stopProjectorMusic();
     }
-    btnMusicToggle.textContent = musicEnabled ? '🎵 Music: ON' : '🎵 Music: OFF';
+    btnMusicToggle.textContent = musicEnabled ? 'Music: ON' : 'Music: OFF';
     btnMusicToggle.setAttribute('aria-pressed', musicEnabled ? 'true' : 'false');
     btnMusicToggle.classList.toggle('active', musicEnabled);
   });
@@ -1819,7 +1819,7 @@
   btnSfxToggle.addEventListener('click', () => {
     sfxEnabled = !sfxEnabled;
     if (sfxEnabled) ensureAudioCtx();
-    btnSfxToggle.textContent = sfxEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    btnSfxToggle.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
     btnSfxToggle.setAttribute('aria-pressed', sfxEnabled ? 'true' : 'false');
     btnSfxToggle.classList.toggle('active', sfxEnabled);
   });
